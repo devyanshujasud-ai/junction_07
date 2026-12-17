@@ -1,3 +1,4 @@
+import { mix, segment, walkRoute, lengthOf } from "./network";
 export const areas = ["Sitabuldi", "Dharampeth", "Sadar"] as const;
 export type Area = (typeof areas)[number];
 export const vehicles = ["Two-wheeler", "Car", "EV"] as const;
@@ -186,22 +187,24 @@ export const amenities = [
   "Security",
 ];
 export function createLanes(now: number): ParkingLane[] {
-  const points: Point[] = [
-    [-142, -118],
-    [147, 124],
-    [162, -235],
-    [-295, 114],
-    [-25, 250],
-    [314, -108],
-    [-299, -249],
-    [309, 260],
-    [-438, -6],
-    [435, 118],
-    [-293, 348],
-    [0, -365],
+  // Street indices, then orientation. Every parking run stays clear of crossings.
+  const spans: [number, number, boolean][] = [
+    [-2, -1, false],
+    [1, 1, true],
+    [1, -2, false],
+    [-2, 1, true],
+    [-1, 2, false],
+    [2, -1, true],
+    [-2, -3, true],
+    [2, 2, false],
+    [-3, -1, true],
+    [3, 0, true],
+    [-2, 3, false],
+    [0, -3, false],
   ];
   return areas.flatMap((area, a) =>
-    points.map((p, i) => {
+    spans.map(([col, row, vertical], i) => {
+      const p = mix(...segment(area, col, row, vertical), 0.5);
       const capacity = [20, 16, 24, 12, 18, 14, 20, 15, 8, 10, 8, 14][i];
       const free = [12, 6, 15, 0, 9, 4, 7, 0, 5, 8, 3, 0][i];
       const listing =
@@ -217,7 +220,7 @@ export function createLanes(now: number): ParkingLane[] {
         name: laneNames[a][i],
         area,
         p,
-        vertical: [1, 3, 5, 6, 9].includes(i),
+        vertical,
         capacity,
         occupied:
           capacity - (a && free ? Math.max(1, free - a * (i % 3)) : free),
@@ -258,6 +261,34 @@ export function createLanes(now: number): ParkingLane[] {
     }),
   );
 }
+// Assign private hosts to unoccupied street segments near the centre first.
+export function hostPoint(area: Area, lanes: ParkingLane[]): Point {
+  const used = new Set(
+    lanes.filter((l) => l.area === area).map((l) => l.p.join()),
+  );
+  for (let radius = 1; radius <= 15; radius++) {
+    for (const j of [-radius, radius]) {
+      for (let i = -radius; i < radius; i++) {
+        const point = mix(...segment(area, i, j, false), 0.5);
+        if (!used.has(point.join())) return point;
+      }
+    }
+  }
+  return mix(...segment(area, 0, 16, false), 0.5);
+}
+export function alignLanes(lanes: ParkingLane[]): ParkingLane[] {
+  const originals = createLanes(0);
+  const aligned: ParkingLane[] = [];
+  for (const lane of lanes) {
+    const seed = originals.find((l) => l.id === lane.id);
+    aligned.push({
+      ...lane,
+      p: seed?.area === lane.area ? seed.p : hostPoint(lane.area, aligned),
+      vertical: seed?.area === lane.area ? seed.vertical : false,
+    });
+  }
+  return aligned;
+}
 export type Filters = {
   cost: string;
   access: string;
@@ -274,11 +305,24 @@ export const defaults: Filters = {
   available: false,
   accessible: false,
 };
-export function distance(a: Point, b: Point) {
-  return Math.max(
+const walkDistances = new Map<string, number>();
+export function distance(a: Point, b: Point, area: Area) {
+  const key = area + ":" + a + ":" + b;
+  const cached = walkDistances.get(key);
+  if (cached !== undefined) return cached;
+  const path = walkRoute(area, b, a);
+  const d = Math.max(
     10,
-    Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) * 0.11) * 10,
+    Math.round(
+      path.reduce(
+        (sum, q, i) => (i ? sum + lengthOf(path[i - 1], q) : sum),
+        0,
+      ) / 10,
+    ) * 10,
   );
+  if (walkDistances.size >= 512) walkDistances.clear();
+  walkDistances.set(key, d);
+  return d;
 }
 export const mins = (d: number) => Math.ceil(d / 80);
 export function age(time: number, now: number) {

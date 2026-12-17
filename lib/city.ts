@@ -1,11 +1,8 @@
 import { type Point, type Area, areas, destinations } from "./data";
-type Parcel = { poly: Point[]; height: number; tone: number; xy: Point };
-type Line = { path: Point[]; size: number };
+import { junction, lengthOf, mix, anchor, segment } from "./network";
+import { building, type Parcel } from "./architecture";
+type Line = { path: [Point, Point]; size: number; mark: number };
 const tau = Math.PI * 2;
-const mix = (a: Point, b: Point, t: number): Point => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-];
 function noise(seed: number) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -17,37 +14,24 @@ export function streets(area: Area) {
   const roads: Line[] = [],
     buildings: Parcel[] = [],
     parks: { path: Point[]; trees: Point[] }[] = [];
-  const nodes: Record<string, Point> = {};
+  const node = (i: number, j: number) => junction(area, i, j);
+  const width = (n: number) =>
+    !n ? 34 : n % 3 === 0 ? 18 : n % 2 === 0 ? 14 : 12;
   for (let i = -16; i <= 16; i++)
     for (let j = -18; j <= 18; j++) {
-      const x =
-        i * 148 +
-        (rand() - 0.5) * (i ? 42 : 6) +
-        Math.sin(j * 0.84) * Math.max(0, Math.abs(i) - 1) * 16;
-      const y =
-        j * 122 +
-        (rand() - 0.5) * (j ? 38 : 7) +
-        Math.sin(i * 0.92) * Math.max(0, Math.abs(j) - 1) * 12;
-      nodes[i + "," + j] = [x, y];
-    }
-  const node = (i: number, j: number) => nodes[i + "," + j];
-  const width = (i: number) =>
-    !i ? 30 : i % 4 === 0 ? 17 : i % 3 === 0 ? 12 : 8;
-  for (let i = -15; i < 16; i++)
-    for (let j = -17; j < 18; j++) {
       const a = node(i, j),
         b = node(i + 1, j),
         c = node(i + 1, j + 1),
         d = node(i, j + 1);
       roads.push(
-        { path: [a, b], size: width(j) },
-        { path: [a, d], size: width(i) },
+        { path: [a, b], size: width(j), mark: rand() },
+        { path: [a, d], size: width(i), mark: rand() },
       );
       const loc = (u: number, v: number) => mix(mix(a, b, u), mix(d, c, u), v);
-      const x0 = (width(i) / 2 + 5) / 148,
-        x1 = 1 - (width(i + 1) / 2 + 5) / 148,
-        y0 = (width(j) / 2 + 5) / 122,
-        y1 = 1 - (width(j + 1) / 2 + 5) / 122;
+      const x0 = (width(i) / 2 + 6) / 148,
+        x1 = 1 - (width(i + 1) / 2 + 6) / 148;
+      const y0 = (width(j) / 2 + 6) / 122,
+        y1 = 1 - (width(j + 1) / 2 + 6) / 122;
       const xy = (u: number, v: number) =>
         loc(x0 + u * (x1 - x0), y0 + v * (y1 - y0));
       const rect = (x: number, y: number, w: number, h: number) => [
@@ -61,42 +45,51 @@ export function streets(area: Area) {
         (i === 2 && j === 1) ||
         (i === 0 && j === -3) ||
         (i === -2 && j === 2) ||
-        rand() < 0.052
+        rand() < 0.045
       ) {
-        const trees: Point[] = Array.from({ length: 67 }, () =>
-          xy(rand(), rand()),
-        );
-        parks.push({ path: rect(0, 0, 1, 1), trees });
+        parks.push({
+          path: rect(0, 0, 1, 1),
+          trees: Array.from({ length: 80 }, () => xy(rand(), rand())),
+        });
         continue;
       }
-      const cols = 2 + Math.floor(rand() * 3),
-        rows = 2 + Math.floor(rand() * 3);
-      const split = 0.35 + rand() * 0.3;
-      if (cols > 2)
-        roads.push({ path: [loc(split, 0), loc(split, 1)], size: 3 });
-      if (rows > 2) roads.push({ path: [loc(0, 0.5), loc(1, 0.5)], size: 3 });
-      const tall = rand() < 0.28;
+      const cols = rand() > 0.66 ? 4 : 3,
+        rows = rand() > 0.42 ? 3 : 2;
+      const tall = rand() < 0.37;
       for (let v = 0; v < rows; v++)
         for (let u = 0; u < cols; u++) {
-          if (rand() < 0.12) continue;
-          const w = (0.6 + rand() * 0.36) / cols,
-            h = (0.56 + rand() * 0.4) / rows;
-          const x = (u + rand() * 0.1) / cols,
-            y = (v + rand() * 0.1) / rows;
-          const height =
-            5 + rand() * 15 + (tall && rand() < 0.35 ? rand() * 54 : 0);
-          const poly = rect(x, y, w, h);
-          if (rand() < 0.24)
-            poly.splice(
-              2,
-              1,
-              xy(x + w, y + 0.53 * h),
-              xy(x + 0.63 * w, y + 0.53 * h),
-              xy(x + 0.63 * w, y + h),
-            );
+          if (rand() < 0.13) continue;
+          const w = (0.64 + rand() * 0.29) / cols,
+            h = (0.63 + rand() * 0.29) / rows;
+          const x = (u + 0.04 + rand() * 0.06) / cols,
+            y = (v + 0.03 + rand() * 0.06) / rows;
+          const hazard = Math.abs(i) < 2 && Math.abs(j) < 2;
+          const r = rand();
+          let model: Parcel["model"] =
+            r < 0.07
+              ? "Mill"
+              : r < 0.38
+                ? "Terrace"
+                : r < 0.77
+                  ? "Arcade"
+                  : "Courtyard";
+          if (tall && r > 0.81) model = r > 0.92 ? "Exchange" : "Residency";
+          if (hazard && v === 0 && u === 0 && (i === 1 || i === -1) && j !== 0)
+            model = j === 1 ? "Residency" : "Exchange";
+          if ((j === 0 && v === 0) || (i === 0 && u === 0))
+            model = r > 0.44 ? "Arcade" : "Terrace";
+          const floors = {
+            Mill: 12,
+            Terrace: 16,
+            Arcade: 23,
+            Courtyard: 34,
+            Residency: 48,
+            Exchange: 65,
+          };
           buildings.push({
-            poly,
-            height,
+            poly: rect(x, y, w, h),
+            height: floors[model] * (0.77 + rand() * 0.46),
+            model,
             tone: rand(),
             xy: xy(x + w / 2, y + h / 2),
           });
@@ -128,28 +121,6 @@ export function projection(v: View) {
   };
 }
 export type City = ReturnType<typeof streets>;
-export const metro: Point[][] = [
-  [
-    [-2250, -210],
-    [-810, -128],
-    [-596, -46],
-    [-366, 0],
-    [0, 0],
-    [299, 0],
-    [430, 12],
-    [700, 127],
-    [2250, 195],
-  ],
-  [
-    [-95, -2200],
-    [14, -570],
-    [0, -250],
-    [0, 0],
-    [0, 244],
-    [-48, 486],
-    [-132, 2200],
-  ],
-];
 export function paint(
   canvas: HTMLCanvasElement,
   city: City,
@@ -158,6 +129,7 @@ export function paint(
   traffic: boolean,
   transit: boolean,
   detail: boolean,
+  protectedPaths: Point[][],
 ) {
   const g = canvas.getContext("2d")!,
     w = canvas.clientWidth,
@@ -199,122 +171,315 @@ export function paint(
   const planar = (q: Point) => p(q);
   g.lineJoin = "round";
   g.lineCap = "round";
-  const roads = city.roads
-    .filter((r) => near(r.path[0]) && visible(p(r.path[0]), 250 * v.k))
-    .map((r) => ({ ...r, path: r.path.map(planar) }));
-  for (const road of roads) line(road.path, (road.size + 3) * v.k, "#344459");
-  for (const road of roads)
-    line(road.path, road.size * v.k, road.size > 12 ? "#27394e" : "#1c2c40");
-  for (const road of roads)
-    if (road.size >= 12) {
-      g.setLineDash([5 * v.k, 6 * v.k]);
-      line(road.path, 0.9 * v.k, "#506074");
-      g.setLineDash([]);
+  const roads = city.roads.filter(
+    (r) => near(r.path[0]) && visible(p(r.path[0]), 260 * v.k),
+  );
+  function roadPoint(r: Line, t: number, offset: number): Point {
+    const [a, b] = r.path,
+      l = lengthOf(a, b);
+    return [
+      a[0] + t * (b[0] - a[0]) - ((b[1] - a[1]) * offset) / l,
+      a[1] + t * (b[1] - a[1]) + ((b[0] - a[0]) * offset) / l,
+    ];
+  }
+  function strip(
+    r: Line,
+    offset: number,
+    width: number,
+    color: string,
+    start = 0,
+    end = 1,
+    height = 0,
+  ) {
+    const lo = offset - width / 2,
+      hi = offset + width / 2;
+    fill(
+      [
+        p(roadPoint(r, start, lo), height),
+        p(roadPoint(r, end, lo), height),
+        p(roadPoint(r, end, hi), height),
+        p(roadPoint(r, start, hi), height),
+      ],
+      color,
+    );
+  }
+  g.fillStyle = "#223144";
+  g.fillRect(0, 0, w, h);
+  const trees: Point[] = [];
+  if (!detail) {
+    for (const r of roads) line(r.path.map(planar), r.size * v.k, "#364559");
+  } else {
+    for (const r of roads) {
+      strip(r, 0, r.size + 7, "#485565", -0.025, 1.025);
+      strip(r, 0, r.size + 2, "#657183");
     }
+    for (const r of roads)
+      strip(r, 0, r.size, r.size > 20 ? "#2a3444" : "#202b3b", -0.05, 1.05);
+    for (const r of roads) {
+      const main = r.size >= 30;
+      const k = v.k;
+      const segment = (o: number) => [
+        p(roadPoint(r, 0.14, o)),
+        p(roadPoint(r, 0.86, o)),
+      ];
+      if (r.size >= 17 || k > 0.76) {
+        g.setLineDash([3 * k, 4 * k]);
+        if (main) {
+          line(segment(-8), k * 0.72, "#afbdcb9a");
+          line(segment(8), k * 0.72, "#afbdcb9a");
+        } else line(segment(0), k * 0.6, "#a9bacb95");
+        g.setLineDash([]);
+      }
+      if (detail && k > 0.6 && visible(p(roadPoint(r, 0.5, 0)), 115 * k)) {
+        for (const side of [-1, 1]) {
+          line(segment(side * (r.size / 2 - 1)), 0.55 * k, "#95a5b480");
+          for (let i = 0; i < 3; i++) {
+            const t = 0.2 + 0.28 * i + 0.12 * r.mark;
+            if ((r.mark * 31 + i + side * 2) % 3 < 1.5)
+              trees.push(roadPoint(r, t, side * (r.size / 2 + 3.5)));
+            if ((r.mark * 23 + i + side * 3) % 3 < 0.96) {
+              const o = side * (main ? 11 : r.size * 0.26);
+              strip(r, o, 2.4, "#061321", t - 0.02, t + 0.02);
+              strip(
+                r,
+                o,
+                2.05,
+                ["#929aa7", "#4a6b8b", "#b0a08a", "#a75049"][
+                  Math.floor(r.mark * 4)
+                ],
+                t - 0.016,
+                t + 0.016,
+              );
+              strip(r, o, 1.9, "#0f213a", t - 0.011, t + 0.011);
+              strip(r, o, 1.2, "#ffdc9e", t + 0.012 * side, t + 0.016 * side);
+            }
+          }
+        }
+        if (r.size >= 14 || r.mark > 0.76)
+          for (let d = -r.size / 2 + 1; d < r.size / 2; d += 1.7)
+            strip(r, d, 0.85, "#92a3b68a", 0.145, 0.17);
+      }
+    }
+  }
   for (const park of city.parks)
     if (visible(p(park.path[0]), 210 * v.k)) {
-      fill(park.path.map(planar), "#123737");
-      if (detail)
-        for (const [i, t] of park.trees.entries()) {
-          g.fillStyle = ["#1b4843", "#12443e", "#113433", "#16403c"][i % 4];
-          g.beginPath();
-          g.arc(...p(t), v.k * (3 + (i % 6)), 0, tau);
-          g.fill();
-        }
+      fill(park.path.map(planar), "#183d39");
+      if (detail) trees.push(...park.trees);
+      line([p(park.path[0]), p(park.path[2])], 1.6 * v.k, "#577365");
     }
   const blocks = city.buildings
-    .filter((b) => near(b.xy) && visible(p(b.xy), 95 * v.k))
+    .filter((b) => {
+      if (!near(b.xy)) return false;
+      const [x, y] = p(b.xy);
+      return (
+        x > -60 * v.k &&
+        x < w + 60 * v.k &&
+        y > -35 * v.k &&
+        y < h + v.k * (b.height + 64)
+      );
+    })
     .map((b) => ({ b, y: p(b.xy)[1] }))
     .sort((a, b) => a.y - b.y);
-  const roofs = [
-    "#283b51",
-    "#25374b",
-    "#304359",
-    "#243549",
-    "#33475c",
-    "#293c54",
-  ];
-  for (const { b } of blocks) {
-    const floor = b.poly.map(planar),
-      roof = b.poly.map((q) => p(q, b.height));
-    if (v.pitch > 0.01) {
-      fill(floor, "#07111f");
-      for (let i = 0; i < floor.length; i++) {
-        const j = (i + 1) % floor.length,
-          f = floor[i],
-          e = floor[j],
-          r = roof[i],
-          t = roof[j];
-        if ((e[0] - f[0]) * (r[1] - f[1]) - (e[1] - f[1]) * (r[0] - f[0]) <= 0)
-          continue;
-        fill([f, e, t, r], i % 2 ? "#1b2b41" : "#111f34");
-        if (detail && b.height > 17 && v.k > 0.65) {
-          g.setLineDash([2.5 * v.k, 3 * v.k]);
-          for (let u = 4; u < b.height; u += 5)
-            line(
-              [mix(f, r, u / b.height), mix(e, t, u / b.height)],
-              1 * v.k,
-              b.tone > 0.89 ? "#766252" : "#33465b",
-            );
-          g.setLineDash([]);
-        }
+  if (detail && v.pitch > 0.01) {
+    for (const { b } of blocks) {
+      const h = b.height * Math.sin(v.pitch);
+      const shadow = b.poly.map(([x, y]) => p([x + h * 0.51, y - h * 0.62]));
+      const ground = b.poly.map(planar);
+      fill(
+        [ground[0], shadow[0], shadow[1], shadow[2], ground[2], ground[3]],
+        "#030a1796",
+      );
+      if (detail && v.k > 0.6) {
+        fill(ground, "#07111f");
+        g.lineWidth = v.k * 5;
+        g.strokeStyle = "#040e1d6b";
+        g.stroke();
       }
     }
-    fill(roof, roofs[Math.floor(b.tone * roofs.length)]);
-    if (detail && v.k > 0.52) {
-      g.strokeStyle = "#405268";
-      g.lineWidth = 0.65 * v.k;
-      g.stroke();
-      if (b.tone > 0.5) {
-        const center = p(b.xy, b.height);
-        fill(
-          roof.map((q) => mix(q, center, 0.48)),
-          "#1b2d427c",
+  }
+  for (const [i, t] of trees.entries()) {
+    const [x, y] = p(t);
+    if (!visible([x, y], 18 * v.k)) continue;
+    const radius = (3 + (i % 4) * 0.85) * v.k;
+    g.fillStyle = "#07151ccc";
+    g.beginPath();
+    g.arc(x + radius * 0.55, y - 0.4 * radius, radius * 1.2, 0, tau);
+    g.fill();
+    const top = y - radius * Math.sin(v.pitch);
+    g.fillStyle = ["#16403b", "#17433e", "#21504b", "#1c3939"][i % 4];
+    g.beginPath();
+    g.arc(x, top, radius, 0, tau);
+    g.fill();
+    if (detail) {
+      for (let n = 0; n < 5; n++) {
+        const angle = n * 2.4 + i;
+        g.fillStyle = [
+          "#458e6e65",
+          "#38796298",
+          "#246455a3",
+          "#3d7d6480",
+          "#6f996e5a",
+        ][n];
+        g.beginPath();
+        g.arc(
+          x + radius * (Math.sin(angle) * 0.43 - 0.08),
+          top + radius * (Math.cos(angle) * 0.43 - 0.12),
+          radius * (0.58 - n * 0.06),
+          0,
+          tau,
         );
-      }
-      if (b.height > 22) {
-        const center = p(b.xy, b.height + 1);
-        fill(
-          roof.map((q) => mix(q, center, 0.72)),
-          "#435369",
-        );
+        g.fill();
       }
     }
   }
   if (traffic)
     for (const r of roads)
-      if (r.size >= 12)
-        line(
-          r.path,
-          4 * v.k,
-          ["#f43f5e", "#f59e0b", "#22c55e"][
-            Math.abs(Math.round(r.path[0][0] / v.k)) % 3
-          ] + "b5",
+      if (r.size >= 14)
+        strip(
+          r,
+          r.size * 0.28,
+          3,
+          ["#f43f5e", "#f59e0b", "#22c55e"][Math.floor(r.mark * 3)] + "bc",
+          0.03,
+          0.97,
         );
-  if (transit && area !== "Sadar")
-    metro.slice(0, area === "Sitabuldi" ? 2 : 1).forEach((track, i) => {
-      const color = i ? "#F97316" : "#06B6D4",
-        route = track.map((q) => p(q, 3));
-      line(route, 11 * v.k, "#06101e");
-      line(route, 7 * v.k, color);
-      line(route, 3.5 * v.k, i ? "#943716" : "#00617a");
-      g.setLineDash([9 * v.k, 6 * v.k]);
-      line(route, 1.5 * v.k, i ? "#ffb36a" : "#67e8f9");
-      g.setLineDash([]);
-      for (const q of [route[2], route[5]]) {
+  // Compress only buildings whose projected silhouette hides a highlighted street.
+  const corridors = protectedPaths.flatMap((path) =>
+    path.slice(1).map((q, i) => [p(path[i]), p(q)]),
+  );
+  for (const { b } of blocks) {
+    const size =
+      v.k *
+      Math.min(1, v.focal / (v.focal + Math.max(0, v.cy - p(b.xy)[1]) * 1.5));
+    let height = b.height;
+    if (detail && v.pitch > 0.01 && size > 0.44) {
+      const [x, y] = p(b.xy),
+        top = p(b.xy, height)[1];
+      const reach = lengthOf(b.poly[0], b.poly[2]) * size * 0.48;
+      for (const [[x1, y1], [x2, y2]] of corridors) {
+        if (
+          Math.min(x1, x2) > x + reach ||
+          Math.max(x1, x2) < x - reach ||
+          Math.min(y1, y2) > y ||
+          Math.max(y1, y2) < top - reach
+        )
+          continue;
+        const t = Math.max(
+          0,
+          Math.min(
+            1,
+            ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) /
+              ((x2 - x1) ** 2 + (y2 - y1) ** 2 || 1),
+          ),
+        );
+        const gap = y - (y1 + (y2 - y1) * t);
+        if (gap > 0 && Math.abs(x - x1 - (x2 - x1) * t) < reach) {
+          height = Math.min(
+            height,
+            Math.max(
+              4,
+              (b.height * (gap - reach * 0.58 - 3)) / Math.max(1, y - top),
+            ),
+          );
+        }
+      }
+    }
+    building(
+      g,
+      p,
+      height === b.height ? b : { ...b, height },
+      size,
+      v.pitch > 0.01,
+      detail,
+    );
+  }
+  if (transit && area !== "Sadar") {
+    for (const vertical of area === "Sitabuldi" ? [true, false] : [false]) {
+      const route: Line = {
+        path: vertical
+          ? [
+              [0, -2500],
+              [0, 2500],
+            ]
+          : [
+              [-2500, 0],
+              [2500, 0],
+            ],
+        size: 12,
+        mark: 0,
+      };
+      const color = vertical ? "#f97316" : "#16d6ee";
+      const z = v.pitch > 0.01 ? (vertical ? 8 : 12) : 0;
+      // Separate rail decks share the road axis. Scale offsets in metres, not pixels.
+      for (let n = -55; n <= 55; n++) {
+        const foot = roadPoint(route, 0.5 + n * 0.009, 0);
+        if (!visible(p(foot))) continue;
+        line([p(foot), p(foot, z)], v.k * 3.5, "#778795");
+      }
+      const point = (n: number, o: number) =>
+        p(roadPoint(route, 0.5 + n / 5000, o), z);
+      const beam = (o: number, width: number, style: string) => {
+        // Segment the long strip so the camera's near plane never folds a rail.
+        for (let n = -2400; n < 2400; n += 100) {
+          if (!visible(point(n, o), 350 * v.k)) continue;
+          fill(
+            [
+              point(n, o - width / 2),
+              point(n + 101, o - width / 2),
+              point(n + 101, o + width / 2),
+              point(n, o + width / 2),
+            ],
+            style,
+          );
+        }
+      };
+      beam(0, 13, "#07111f");
+      beam(0, 10, "#536577");
+      beam(0, 8, vertical ? "#713c25" : "#055065");
+      for (const o of [-2.7, 2.7]) beam(o, 2.15, color);
+      for (let n = -2000; n <= 2000; n += 8) {
+        if (visible(point(n, 0), 10))
+          line(
+            [point(n, -2), point(n, 2)],
+            v.k * 0.85,
+            vertical ? "#ffb379" : "#69e7ee",
+          );
+      }
+      for (const n of [-460, 460]) {
+        const q = point(n, 0);
         g.beginPath();
         g.arc(...q, 5 * v.k, 0, tau);
-        g.fillStyle = "white";
+        g.fillStyle = "#fff";
         g.fill();
-        g.lineWidth = 2.5 * v.k;
+        g.lineWidth = 2 * v.k;
         g.strokeStyle = color;
         g.stroke();
       }
-    });
+    }
+    building(
+      g,
+      p,
+      {
+        model: "Interchange",
+        xy: [0, 0],
+        height: 19,
+        poly: [
+          [-48, -14],
+          [48, -14],
+          [48, 14],
+          [-48, 14],
+        ],
+        tone: 0.1,
+      },
+      v.k,
+      v.pitch > 0.01,
+      true,
+    );
+  }
   const fog = g.createLinearGradient(0, 0, 0, h);
   fog.addColorStop(0, "#07111fa0");
-  fog.addColorStop(0.35, "#07111f05");
-  fog.addColorStop(0.7, "#07111f09");
+  fog.addColorStop(0.35, "#07111f21");
+  fog.addColorStop(0.7, "#07111f15");
   fog.addColorStop(1, "#07111f60");
   g.fillStyle = fog;
   g.fillRect(0, 0, w, h);
@@ -347,7 +512,7 @@ export function paint(
   if (transit && area !== "Sadar" && w > 900 && v.k > 0.68) {
     function routeName(name: string, q: Point, angle: number, color: string) {
       g.save();
-      g.translate(...p(q));
+      g.translate(...p(q, v.pitch > 0.01 ? (q[0] === 0 ? 8 : 12) : 0));
       g.rotate(angle);
       g.font = "bold 10px Arial";
       g.fillStyle = "#07111f";
@@ -366,7 +531,9 @@ export function paint(
       routeName(
         "ORANGE LINE",
         [0, 210],
-        normal(theta + Math.PI / 2),
+        normal(
+          Math.atan2(Math.cos(v.rot) * Math.cos(v.pitch), -Math.sin(v.rot)),
+        ),
         "#fb923c",
       );
   }
@@ -397,24 +564,31 @@ export function paint(
             "College Rd",
             "Central Rd",
           ];
-  (
-    [
-      [42, 168],
+  if (w > 740 && v.k > 0.65) {
+    const named: Point[] = [
+      [0, 173],
       [293, -219],
       [188, -119],
       [-504, -242],
       [-298, 247],
       [422, 366],
-    ] as Point[]
-  ).forEach((q, i) =>
-    label(
-      roadsNamed[i],
-      q,
-      i < 2 ? normal(theta + Math.PI / 2) : normal(theta),
-      "500 11px Arial",
-      "#a2b2c5",
-    ),
-  );
+    ];
+    named.forEach((q, i) => {
+      const a = anchor(area, q, i < 2),
+        [from, to] = segment(area, a.i, a.j, a.axis);
+      const [x, y] = p(from),
+        [u, z] = p(to);
+      const target = mix(from, to, 0.5);
+      if (i === 0 && transit && area === "Sitabuldi") return;
+      label(
+        roadsNamed[i],
+        target,
+        normal(Math.atan2(z - y, u - x)),
+        "500 11px Arial",
+        "#a2b2c5",
+      );
+    });
+  }
   if (v.k > 0.45)
     for (const d of destinations.filter(
       (d) => d.area === area && d.p[0] + d.p[1] !== 0,
@@ -422,17 +596,22 @@ export function paint(
       const q: Point = [d.p[0], d.p[1]];
       if (v.k < 0.8 && ["Zero Mile", "Yashwant Stadium"].includes(d.name))
         continue;
+      if (d.name === "Maharajbagh Garden") {
+        q[0] = -344;
+        q[1] = -189;
+      }
       if (d.name === "Variety Square") {
         q[0] = -227;
         q[1] = -48;
       }
       if (d.name === "Sitabuldi Market") {
-        q[0] = 200;
+        q[0] = 176;
         q[1] = -63;
       }
       if (d.name === "Eternity Mall") {
-        q[0] = 159;
-        q[1] = 221;
+        if (w <= 740 && v.k < 1) continue;
+        q[0] = 210;
+        q[1] = 284;
       }
       if (
         w > 740 &&

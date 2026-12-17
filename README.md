@@ -50,3 +50,13 @@ The illustrative impact model moves drivers between two inventories while keepin
 - No map tiles or fonts are fetched from external services. The app still needs its own Next.js server and assets. Measured benefits and hardware costs require pilot validation.
 
 See [the judge presentation](DEMO_GUIDE.md) and [Vercel deployment guide](VERCEL_DEPLOYMENT.md).
+
+## Editing the city model
+
+The web app loads seven local building meshes from `lib/buildings.json`. The Blender source generator in `tools/build_city.py` creates separate collections for the arcade, courtyard apartments, terrace block, hipped-roof mill, office tower, residential tower and metro interchange. From the repository root, regenerate the web geometry and an editable Blender scene with Blender 4.3:
+
+```sh
+blender -b -t 2 -P tools/build_city.py -- /absolute/path/to/GalliGrid.blend
+```
+
+Blender is only needed to regenerate models. The renderer in `lib/architecture.ts` fits each mesh to its parcel and uses cached window and balcony textures instead of drawing thousands of individual window faces. During camera movement it uses simpler silhouettes and restores detail when the camera settles. The street network in `lib/network.ts` supplies the parcel corners, parking segments, walking paths and distances. Building heights compress where they would obscure highlighted paths. These models illustrate a neighbourhood and do not reproduce surveyed Nagpur buildings.

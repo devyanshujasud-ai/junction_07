@@ -5,6 +5,7 @@ import {
   areas,
   clamp,
   createLanes,
+  alignLanes,
   defaults,
   destinations,
   distance,
@@ -120,7 +121,7 @@ export function info(s: Data, l: ParkingLane) {
   );
   const count = full?.type === "Lane full" ? l.capacity : occupied;
   const free = status === "Open" ? l.capacity - count : 0;
-  const d = distance(l.p, l.area === s.dest.area ? s.dest.p : [0, 0]);
+  const d = distance(l.p, l.area === s.dest.area ? s.dest.p : [0, 0], l.area);
   const source = l.sensor
     ? "Sensor"
     : reports.length
@@ -440,6 +441,11 @@ export const useGrid = create<State>()(
     }),
     {
       name: "galligrid-v1",
+      version: 1,
+      migrate: (raw) => {
+        const saved = raw as Data;
+        return { ...saved, lanes: alignLanes(saved.lanes) };
+      },
       skipHydration: true,
       partialize: ({ now, ...data }) => ({
         ...data,

@@ -16,6 +16,7 @@ import {
   Navigation,
   RotateCcw,
 } from "lucide-react";
+import { anchor, walkRoute, parkingLine } from "@/lib/network";
 import { paint, projection, streets, type View } from "@/lib/city";
 import { useGrid, info, matches } from "@/lib/store";
 import {
@@ -39,7 +40,7 @@ const initial: View = {
   x: 0,
   y: 0,
   rot: -17 * rad,
-  pitch: 43 * rad,
+  pitch: 51 * rad,
   k: 1,
   focal: 1200,
 };
@@ -66,6 +67,17 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
     controls = useRef<Controls>(null);
   const city = useMemo(() => streets(area), [area]);
   const project = projection(view);
+  const destinationPoint = useMemo(
+    () => anchor(area, dest.p).point,
+    [area, dest],
+  );
+  const selectedPoint = selected?.p;
+  const walk = useMemo(
+    () =>
+      selectedPoint ? walkRoute(area, destinationPoint, selectedPoint) : [],
+    [area, destinationPoint, selectedPoint],
+  );
+
   const hasLane = !!lane,
     hasSelection = !!selected;
   const fx = selected?.p[0] ?? dest.p[0],
@@ -97,13 +109,13 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
             : 0.41
           : clamp(
               Math.min(
-                (w - left) / (small ? 555 : 880),
+                (w - left) / (small ? 710 : 905),
                 (h - top - bottom) / (small ? 535 : 605),
               ),
               1.72,
               0.52,
             ),
-        cx: (w + left) / 2,
+        cx: (w + left) / 2 - (small && !mini ? 10 : 0),
         cy: (h + top - bottom) / 2,
         focal: h * 1.5,
       };
@@ -137,7 +149,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
         duration = 0;
       cancelAnimationFrame(animation);
       const target = { ...cam, ...to };
-      target.k = clamp(target.k, 3.5, 0.37);
+      target.k = clamp(target.k, 5, 0.37);
       target.x = clamp(target.x, 780, -780);
       target.y = clamp(target.y, 780, -780);
       if (gl && map) {
@@ -181,7 +193,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
         map.resize();
         map.setPadding({
           left: Math.max(0, b.cx * 2 - el.clientWidth),
-          right: 0,
+          right: Math.max(0, el.clientWidth - b.cx * 2),
           top: Math.max(0, b.cy * 2 - el.clientHeight),
           bottom: Math.max(0, el.clientHeight - b.cy * 2),
         });
@@ -276,8 +288,8 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
           bearing: -cam.rot / rad,
           attributionControl: false,
           minZoom: zoom(0.37),
-          maxZoom: zoom(3.5),
-          maxPitch: 52,
+          maxZoom: zoom(5),
+          maxPitch: 57,
           renderWorldCopies: false,
           canvasContextAttributes: { antialias: false },
         });
@@ -316,7 +328,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
   }, [area, mini, hasLane]);
   useEffect(() => {
     if (hasSelection) {
-      const walk = Math.hypot(fx - dest.p[0], fy - dest.p[1]);
+      const span = Math.hypot(fx - dest.p[0], fy - dest.p[1]);
       const available =
         window.innerWidth <= 740
           ? window.innerWidth * 0.68
@@ -327,17 +339,46 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
         k: mini
           ? 1.45
           : Math.min(
-              available / Math.max(1, walk),
+              available / Math.max(1, span),
               window.innerWidth <= 740 ? 1 : 1.45,
             ),
       });
     } else if (fx || fy) controls.current?.go({ x: fx, y: fy });
     else controls.current?.home();
   }, [fx, fy, hasSelection, mini, dest, area]);
+  const lanes = lane
+    ? [lane]
+    : s.lanes.filter(
+        (l) =>
+          l.area === area && (preview || matches(s, l) || s.selected === l.id),
+      );
+  const traces = lanes.map((l) => parkingLine(area, l.p, l.vertical));
+  // Only repaint the city when geometry changes, not on every simulation tick.
+  const traceKey = JSON.stringify(mini ? traces : [...traces, walk]);
+
+  const previous = useRef<View>(null);
   useLayoutEffect(() => {
-    if (view.cx)
-      paint(canvas.current!, city, view, area, s.traffic, transit, true);
-  }, [view, city, area, s.traffic, transit]);
+    if (!view.cx) return;
+    const moving = previous.current && previous.current !== view;
+    previous.current = view;
+    const corridors: Point[][] = JSON.parse(traceKey);
+    const render = (full: boolean) =>
+      paint(
+        canvas.current!,
+        city,
+        view,
+        area,
+        s.traffic,
+        transit,
+        full,
+        corridors,
+      );
+    render(!moving);
+    if (moving) {
+      const id = setTimeout(() => render(true), 110);
+      return () => clearTimeout(id);
+    }
+  }, [view, city, area, s.traffic, transit, traceKey]);
   useEffect(() => {
     if (!layers) return;
     const esc = (e: KeyboardEvent) => {
@@ -370,34 +411,19 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
       { timeout: 5000 },
     );
   }
-  const lanes = lane
-    ? [lane]
-    : s.lanes.filter(
-        (l) =>
-          l.area === area && (preview || matches(s, l) || s.selected === l.id),
-      );
   const pos = (q: Point) => {
     const [left, top] = project(q);
     return { left, top };
   };
   const station = area === "Sitabuldi";
-  const [dx, dy] = project(dest.p);
-  const pathFor = (l: ParkingLane) => {
-    const [x, y] = l.p;
-    return (
-      l.vertical
-        ? [
-            [x, y - 41],
-            [x, y + 43],
-          ]
-        : ([
-            [x - 47, y],
-            [x + 46, y],
-          ] as Point[])
-    )
-      .map((q) => project(q as Point).join(","))
-      .join(" ");
-  };
+  const [dx, dy] = project(
+    destinationPoint,
+    view.pitch > 0.01 && station && dest.name.startsWith("Sitabuldi Metro")
+      ? 18
+      : 0,
+  );
+  const pathFor = (i: number) =>
+    traces[i].map((q) => project(q).join(",")).join(" ");
   return (
     <div
       className={"city " + (mini ? "mini" : "") + (view.k < 0.7 ? " far" : "")}
@@ -423,11 +449,12 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
                 {["#07111f", "#22d3ee", "#fff"].map((color, i) => (
                   <polyline
                     key={color}
-                    points={[dest.p, [selected.p[0], dest.p[1]], selected.p]
+                    points={walk
                       .map((q) => project(q as Point).join(","))
                       .join(" ")}
                     stroke={color}
                     strokeWidth={[10, 6, 2][i]}
+                    strokeLinecap="round"
                     fill="none"
                     strokeLinejoin="round"
                     className={i === 2 ? "dash" : ""}
@@ -435,18 +462,18 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
                 ))}
               </g>
             )}
-            {lanes.map((l) => {
+            {lanes.map((l, index) => {
               const c = info(s, l).color;
               return (
                 <g key={l.id} fill="none" stroke={c} strokeLinecap="round">
-                  <polyline points={pathFor(l)} strokeWidth={13} opacity=".2" />
                   <polyline
-                    points={pathFor(l)}
-                    strokeWidth={5}
-                    style={{ filter: "drop-shadow(0 0 5px " + c + ")" }}
+                    points={pathFor(index)}
+                    strokeWidth={12}
+                    opacity=".25"
                   />
+                  <polyline points={pathFor(index)} strokeWidth={5} />
                   <polyline
-                    points={pathFor(l)}
+                    points={pathFor(index)}
                     strokeWidth={20}
                     strokeOpacity="0"
                     className="pointer-events-stroke cursor-pointer"
@@ -593,7 +620,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
         <button
           className={view.pitch > 0.1 ? "lit dimension" : "dimension"}
           onClick={() =>
-            controls.current?.go({ pitch: view.pitch > 0.1 ? 0 : 43 * rad })
+            controls.current?.go({ pitch: view.pitch > 0.1 ? 0 : 51 * rad })
           }
           title="Toggle 2D and 3D"
         >

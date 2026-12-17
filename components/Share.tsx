@@ -21,7 +21,9 @@ import {
   hours,
   clamp,
   createLanes,
+  hostPoint,
 } from "@/lib/data";
+
 import { useGrid, info, active, metrics } from "@/lib/store";
 import { Page, Modal, Vehicles, Stat, price } from "./ui";
 const Graph = dynamic(() => import("./Graph"), { ssr: false });
@@ -67,7 +69,6 @@ function ListingForm({
   }
   const min = Number(active(s)?.lane === l.id);
   function save() {
-    const k = s.lanes.filter((a) => a.listing && a.area === l.area).length - 3;
     const x = {
       ...l,
       name: l.name.trim(),
@@ -76,12 +77,18 @@ function ListingForm({
       pending: 0,
       updated: s.now,
     };
-    if (lane) s.update(l.id, x);
+    if (lane)
+      s.update(
+        l.id,
+        lane.area === x.area
+          ? x
+          : { ...x, vertical: false, p: hostPoint(x.area, s.lanes) },
+      );
     else {
       s.patch({
         lanes: [
           ...s.lanes,
-          { ...x, p: [-293 + (k % 5) * 148, -10 - Math.floor(k / 5) * 115] },
+          { ...x, vertical: false, p: hostPoint(x.area, s.lanes) },
         ],
       });
     }
