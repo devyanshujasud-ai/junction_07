@@ -47,6 +47,31 @@ try {
     "Starting map",
     await p.locator(".city").getAttribute("data-engine"),
   );
+  await click("Language");
+  await p.locator(".flyout.lang [aria-pressed=true]:focus").waitFor();
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("Enter");
+  await expect("पार्किंग खोजें");
+  await click("मेन्यू");
+  await expect("पार्किंग का नक्शा");
+  await p.keyboard.press("Escape");
+  const search = p.getByLabel("गंतव्य खोजें");
+  await search.fill("सदर बाजार");
+  await search.press("Enter");
+  await p.waitForFunction(
+    () => document.querySelector(".searchBox input").value === "सदर बाज़ार",
+  );
+  await click("भाषा");
+  await click("मराठी");
+  await p.reload();
+  await mapReady();
+  assert.equal(await p.locator("html").getAttribute("lang"), "mr");
+  assert.equal(await p.getByLabel("गंतव्य शोधा").inputValue(), "सदर बाजार");
+  await expect("पार्किंग शोधा");
+  await click("भाषा");
+  await click("English");
+  await click("Sitabuldi");
+  console.log("Header language, search and persistence passed");
   await click("Zoom in");
   await click("3D");
   await by("2D").waitFor();

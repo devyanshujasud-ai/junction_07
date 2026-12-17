@@ -1,9 +1,11 @@
 "use client";
-import { useState, useEffect, type ReactNode } from "react";
+import "./header.css";
+import { useRef, useState, useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Globe,
+  Check,
   ChevronDown,
   Menu,
   Map,
@@ -25,33 +27,62 @@ import { useGrid, active, type Lang } from "@/lib/store";
 import { SearchBox, langs, useT, Modal } from "./ui";
 import Tour, { startTour } from "./Tour";
 
-const links = [
-  ["/", "Parking map", Map],
-  ["/find", "Quick finder & QR", ScanQrCode],
-  ["/pass", "Parking pass", TicketCheck],
-  ["/share", "Galli-Share", Store],
-  ["/owner", "Parking owner", House],
-  ["/hardware", "Hardware simulator", Radio],
-  ["/dashboard", "Municipal operator", PanelsTopLeft],
-  ["/impact", "Impact simulator", ChartNoAxesCombined],
-  ["/about", "About GalliGrid", Info],
-] as const;
 function Header() {
   const path = usePathname(),
     router = useRouter(),
     s = useGrid(),
     t = useT(),
     [menu, set] = useState(""),
-    role = links.slice(4, 7).find((l) => l[0] === path);
+    languageButton = useRef<HTMLButtonElement>(null),
+    choices = useRef<HTMLDivElement>(null);
+  const links = [
+    ["/", t("Parking map", "पार्किंग का नक्शा", "पार्किंग नकाशा"), Map],
+    [
+      "/find",
+      t("Quick finder & QR", "तुरंत खोज और QR", "झटपट शोध आणि QR"),
+      ScanQrCode,
+    ],
+    ["/pass", t("Parking pass", "पार्किंग पास", "पार्किंग पास"), TicketCheck],
+    ["/share", t("Galli-Share", "गली-शेयर", "गल्ली-शेअर"), Store],
+    ["/owner", t("Parking owner", "पार्किंग मालिक", "पार्किंग मालक"), House],
+    [
+      "/hardware",
+      t("Hardware simulator", "हार्डवेयर सिम्युलेटर", "हार्डवेअर सिम्युलेटर"),
+      Radio,
+    ],
+    [
+      "/dashboard",
+      t("Municipal operator", "नगर निगम ऑपरेटर", "महापालिका ऑपरेटर"),
+      PanelsTopLeft,
+    ],
+    [
+      "/impact",
+      t("Impact simulator", "प्रभाव का अनुमान", "परिणामांचा अंदाज"),
+      ChartNoAxesCombined,
+    ],
+    [
+      "/about",
+      t("About GalliGrid", "GalliGrid के बारे में", "GalliGrid विषयी"),
+      Info,
+    ],
+  ] as const;
+  const role = links.slice(4, 7).find((l) => l[0] === path);
   const toggle = (name: string) => set(menu === name ? "" : name);
   const RoleIcon = role?.[2] || UserRound;
   useEffect(() => {
+    if (menu === "lang")
+      choices.current
+        ?.querySelector<HTMLButtonElement>("[aria-pressed=true]")
+        ?.focus({ preventScroll: true });
     function esc(e: KeyboardEvent) {
-      if (e.key === "Escape") set("");
+      if (e.key === "Escape" && menu) {
+        set("");
+        if (menu === "lang") languageButton.current?.focus();
+      }
     }
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
-  }, []);
+  }, [menu]);
   return (
     <>
       <header className={"topBar " + (path === "/" ? "homeBar" : "")}>
@@ -77,28 +108,39 @@ function Header() {
           </Link>
         )}
         <div className="navRight">
-          <button className="demoChip" onClick={() => toggle("demo")}>
+          <button
+            className="demoChip"
+            aria-expanded={menu === "demo"}
+            onClick={() => toggle("demo")}
+          >
             <i />
             {t("Demo mode", "डेमो मोड", "डेमो मोड")}
           </button>
           {active(s) && (
-            <Link className="activePass" href="/pass" aria-label="Active pass">
+            <Link
+              className="activePass"
+              href="/pass"
+              aria-label={t("Active pass", "सक्रिय पास", "सक्रिय पास")}
+            >
               <TicketCheck />
             </Link>
           )}
           <button
-            aria-label="Language"
+            ref={languageButton}
+            aria-label={t("Language", "भाषा", "भाषा")}
+            aria-expanded={menu === "lang"}
             className="lang"
             onClick={() => toggle("lang")}
           >
             <Globe size={17} />
-            {s.lang.toUpperCase()}
+            <span lang={s.lang}>{s.lang === "en" ? "EN" : langs[s.lang]}</span>
             <ChevronDown size={14} />
           </button>
           <em />
           <button
-            aria-label="Switch role"
+            aria-label={t("Switch role", "भूमिका बदलें", "भूमिका बदला")}
             className="role"
+            aria-expanded={menu === "role"}
             onClick={() => toggle("role")}
           >
             <span>
@@ -121,26 +163,57 @@ function Header() {
           <>
             <button
               className="backdrop"
-              aria-label="Dismiss"
+              aria-label={t("Dismiss", "बंद करें", "बंद करा")}
               onClick={() => set("")}
             />
-            <div className={"flyout panel " + menu} onClick={() => set("")}>
+            <div
+              ref={choices}
+              className={"flyout panel " + menu}
+              onClick={() => set("")}
+              onKeyDown={(e) => {
+                if (menu !== "lang") return;
+                if (e.key === "Tab") {
+                  set("");
+                  languageButton.current?.focus();
+                  return;
+                }
+                if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+                e.preventDefault();
+                const options = Array.from(
+                  e.currentTarget.querySelectorAll("button"),
+                );
+                const index = options.indexOf(e.target as HTMLButtonElement);
+                options[
+                  (index + (e.key === "ArrowDown" ? 1 : -1) + options.length) %
+                    options.length
+                ]?.focus();
+              }}
+            >
               {menu === "lang" ? (
-                Object.entries(langs).map(([k, v]) => (
+                (Object.keys(langs) as Lang[]).map((k) => (
                   <button
                     key={k}
+                    lang={k}
+                    aria-pressed={s.lang === k}
                     className={s.lang === k ? "lit" : ""}
-                    onClick={() => s.patch({ lang: k as Lang })}
+                    onClick={() => {
+                      s.patch({ lang: k });
+                      languageButton.current?.focus();
+                    }}
                   >
-                    {v}
+                    {langs[k]}
+                    {s.lang === k && <Check aria-hidden size={16} />}
                   </button>
                 ))
               ) : (
                 <>
                   {menu === "demo" && (
                     <p>
-                      Simulated parking, prices, rules and capacity. No official
-                      approvals or live data.
+                      {t(
+                        "Simulated parking, prices, rules and capacity. No official approvals or live data.",
+                        "पार्किंग, शुल्क, नियम और क्षमता के आँकड़े केवल डेमो के लिए हैं। कोई आधिकारिक स्वीकृति या लाइव डेटा नहीं है।",
+                        "पार्किंग, शुल्क, नियम आणि क्षमता यांची माहिती फक्त डेमोसाठी आहे. अधिकृत मंजुरी किंवा थेट डेटा नाही.",
+                      )}
                     </p>
                   )}
                   {menu === "nav" && (
@@ -148,7 +221,15 @@ function Header() {
                       {t("Parking services", "पार्किंग सेवाएँ", "पार्किंग सेवा")}
                     </small>
                   )}
-                  {menu === "role" && <small>Switch demo role</small>}
+                  {menu === "role" && (
+                    <small>
+                      {t(
+                        "Switch demo role",
+                        "डेमो की भूमिका बदलें",
+                        "डेमोमधील भूमिका बदला",
+                      )}
+                    </small>
+                  )}
                   {menu !== "demo" &&
                     (menu === "role"
                       ? [links[0], links[4], links[6], links[5]]
@@ -161,7 +242,9 @@ function Header() {
                         className={url === path ? "lit" : ""}
                       >
                         <Icon />
-                        {menu === "role" && url === "/" ? "Driver" : name}
+                        {menu === "role" && url === "/"
+                          ? t("Driver", "चालक", "चालक")
+                          : name}
                       </Link>
                     ))}
                   {menu !== "role" && (
@@ -175,7 +258,7 @@ function Header() {
                         }}
                       >
                         <Play />
-                        Start Live Demo
+                        {t("Start Live Demo", "डेमो शुरू करें", "डेमो सुरू करा")}
                       </button>
                       <button
                         onClick={(e) => {
@@ -184,7 +267,7 @@ function Header() {
                         }}
                       >
                         <RotateCcw />
-                        Reset Demo
+                        {t("Reset Demo", "डेमो रीसेट करें", "डेमो रीसेट करा")}
                       </button>
                     </>
                   )}
@@ -195,24 +278,31 @@ function Header() {
         )}
       </header>
       {menu === "reset" && (
-        <Modal title="Reset Demo?" close={() => set("")}>
+        <Modal
+          title={t("Reset Demo?", "डेमो रीसेट करें?", "डेमो रीसेट करायचा?")}
+          close={() => set("")}
+        >
           <p>
-            Restore the original lanes and clear this browser’s passes, reports,
-            listings and simulation changes.
+            {t(
+              "Restore the original lanes and clear this browser’s passes, reports, listings and simulation changes.",
+              "मूल गलियाँ बहाल करें और इस ब्राउज़र से पास, रिपोर्ट, लिस्टिंग और डेमो के बदलाव हटाएँ।",
+              "मूळ गल्ल्या पुन्हा दाखवा आणि या ब्राउझरमधील पास, अहवाल, नोंदी व डेमोमधील बदल हटवा.",
+            )}
           </p>
           <div className="row mt-5">
             <button className="btn" onClick={() => set("")}>
-              Cancel
+              {t("Cancel", "रद्द करें", "रद्द करा")}
             </button>
             <button
               className="btn primary"
               onClick={() => {
                 s.reset();
+                s.patch({ lang: s.lang });
                 set("");
                 router.push("/");
               }}
             >
-              Reset Demo
+              {t("Reset Demo", "डेमो रीसेट करें", "डेमो रीसेट करा")}
             </button>
           </div>
         </Modal>
@@ -239,7 +329,7 @@ function Header() {
           ))}
           <button onClick={startTour}>
             <Play />
-            Live Demo
+            {t("Live Demo", "लाइव डेमो", "थेट डेमो")}
           </button>
         </nav>
       )}

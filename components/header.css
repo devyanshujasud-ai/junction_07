@@ -1,0 +1,264 @@
+/* Header and its popovers only */
+header.topBar {
+  --charcoal: #191f29;
+
+  color: var(--charcoal);
+  border: 0;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 3px 14px #19253410;
+  gap: clamp(16px, 3vw, 62px);
+  padding-inline: clamp(16px, 2.2vw, 48px);
+}
+.topBar .brand {
+  letter-spacing: -1.3px;
+}
+.topBar .brand span {
+  background: url("/header-pin.svg") center / contain no-repeat;
+}
+.topBar .brand b {
+  color: #b74508;
+}
+.topBar .brand small {
+  color: #576272;
+  margin-top: 2px;
+  font-weight: 500;
+}
+header.topBar .searchBox {
+  flex: 1;
+  max-width: 650px;
+  background: #f5f6f8;
+  border: 1px solid #e1e4e9;
+  border-radius: 24px;
+  padding: 0 15px 0 18px;
+  color: #515d6a;
+  transition:
+    box-shadow 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+header.topBar .searchBox:focus-within {
+  background: white;
+  border-color: #d18a08;
+  box-shadow: 0 0 0 3px #ffbc2833;
+}
+.topBar .searchBox input {
+  color: var(--charcoal);
+  font-size: 15px;
+}
+.topBar .searchBox input::placeholder {
+  color: #596574;
+}
+.topBar .searchBox kbd {
+  background: white;
+  border-color: #d5dbe3;
+  border-radius: 7px;
+  min-width: 24px;
+}
+.topBar .navRight {
+  gap: 12px;
+  flex-shrink: 0;
+}
+.topBar .navRight em {
+  display: none;
+}
+.topBar .navRight > button {
+  position: relative;
+  z-index: 22;
+  border-radius: 24px;
+  min-height: 40px;
+  font-weight: 600;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.topBar .navRight .demoChip {
+  border: none;
+  background: #fff5d8;
+  color: #794600;
+  font-size: 12px;
+  min-height: 30px;
+  margin-block: auto;
+}
+.topBar .demoChip i {
+  background: #d78807;
+}
+.topBar .navRight :is(.lang, .role) {
+  color: var(--charcoal);
+  gap: 7px;
+}
+.topBar .role span {
+  background: #eef0f3;
+  color: inherit;
+  border: 0;
+}
+.topBar .navRight .role {
+  padding-left: 4px;
+}
+.topBar .navRight :is(.lang, .role):is(:hover, [aria-expanded="true"]) {
+  background: #f1f3f5;
+}
+.topBar .navRight .menuBtn {
+  background: var(--charcoal);
+  color: white;
+  border: 0;
+}
+.topBar .navRight .menuBtn:is(:hover, [aria-expanded="true"]) {
+  background: #353d4a;
+}
+.topBar .flyout.panel,
+.topBar .searchList.panel {
+  border: 1px solid #e6e9ec;
+  border-radius: 18px;
+  box-shadow: 0 12px 38px #18233324;
+  background: white;
+  padding: 7px;
+}
+.topBar .flyout.panel {
+  top: calc(100% - 3px);
+  right: clamp(14px, 2.2vw, 48px);
+}
+.topBar .flyout.panel.lang {
+  width: 184px;
+  right: clamp(14px, 14vw, 270px);
+}
+.topBar .flyout.panel.role {
+  right: 90px;
+}
+.topBar .flyout.panel.demo {
+  right: min(29vw, 365px);
+}
+.topBar .flyout.lang button {
+  justify-content: space-between;
+  min-height: 46px;
+}
+.topBar
+  :is(.flyout, .searchList)
+  :is(.lit, a[aria-current], a[aria-current] svg) {
+  background: #fff3d1 !important;
+  color: #603b00;
+}
+.topBar .searchList button {
+  font-size: 14px;
+  min-height: 44px;
+}
+.topBar .searchList small {
+  color: #535f70;
+}
+.topBar .searchList svg {
+  flex: none;
+}
+html:is(:lang(hi), :lang(mr))
+  :is(.topBar, .parkingPanel, .bottomNav)
+  :is(button, span, b, small, h2, input, a, select) {
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .topBar :is(.searchList, .flyout) {
+    animation: showHeaderPanel 0.18s ease-out;
+  }
+  .topBar .navRight button > svg:last-child {
+    transition: transform 0.18s ease;
+  }
+  .topBar .navRight button[aria-expanded="true"] > svg:last-child {
+    transform: rotate(180deg);
+  }
+  @keyframes showHeaderPanel {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+  }
+}
+@media (min-width: 1200px) {
+  .topBar .navRight .menuBtn {
+    padding: 0 18px;
+  }
+}
+@media (max-width: 1199px) {
+  header.topBar {
+    gap: 14px;
+    padding-inline: 14px;
+  }
+  .topBar .navRight {
+    gap: 6px;
+  }
+  .topBar .navRight .menuBtn {
+    width: 40px;
+    padding: 0;
+  }
+  .topBar .navRight .role {
+    padding: 0 3px;
+  }
+  .topBar .navRight .role b {
+    display: none;
+  }
+  .topBar .navRight .role > svg {
+    display: none;
+  }
+  .topBar .flyout.panel.lang {
+    right: 95px;
+  }
+}
+@media (max-width: 900px) {
+  .topBar .navRight .lang {
+    padding-inline: 6px;
+  }
+  .topBar .navRight .demoChip {
+    padding-inline: 9px;
+  }
+  .topBar .searchBox kbd {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  header.topBar {
+    gap: 4px;
+    padding-inline: 12px;
+  }
+  .topBar .navRight {
+    gap: 5px;
+  }
+  .topBar .navRight .menuBtn {
+    width: 36px;
+    min-height: 36px;
+  }
+  .topBar .navRight .demoChip {
+    min-height: 26px;
+    font-size: 11px;
+  }
+  .topBar .navRight .lang {
+    gap: 4px;
+  }
+  header.topBar .searchBox {
+    background: white;
+    max-width: none;
+    box-shadow: 0 3px 14px #13294521;
+  }
+  .topBar .flyout.panel:is(.demo, .lang) {
+    right: 12px;
+  }
+  .topBar .flyout.panel.demo {
+    width: min(310px, 92vw);
+  }
+  .topBar .brand {
+    font-size: 21px;
+  }
+}
+@media (max-width: 370px) {
+  .topBar .navRight .demoChip {
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+  .topBar .navRight .lang {
+    padding-inline: 3px;
+  }
+  .topBar .brand span {
+    margin-right: 4px;
+  }
+}
+@media (max-width: 340px) {
+  .topBar .navRight .demoChip i,
+  .topBar .navRight .lang svg {
+    display: none;
+  }
+}

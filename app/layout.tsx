@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/geist";
 import "@fontsource/noto-sans-devanagari/400.css";
+import "@fontsource/noto-sans-devanagari/devanagari-600.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import Shell from "@/components/Shell";

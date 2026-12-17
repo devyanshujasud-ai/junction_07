@@ -67,7 +67,8 @@ function FiltersDialog({ close }: { close: () => void }) {
           </div>
         ))}
         <label className="field">
-          {t("Maximum walk", "पैदल दूरी", "चालण्याचे अंतर")} · {f.max} m
+          {t("Maximum walk", "पैदल दूरी", "चालण्याचे अंतर")} · {f.max}{" "}
+          {t("m", "मी.", "मी.")}
           <input
             type="range"
             min={100}
@@ -157,7 +158,11 @@ export default function Home() {
         >
           <button
             className="handle"
-            aria-label="Toggle parking list"
+            aria-label={t(
+              "Toggle parking list",
+              "पार्किंग सूची खोलें या बंद करें",
+              "पार्किंग यादी उघडा किंवा बंद करा",
+            )}
             onClick={(e) => {
               if (!e.detail || Math.abs(e.clientY - drag.current) < 10)
                 setSheet(!sheet);
@@ -206,7 +211,11 @@ export default function Home() {
           </div>
           <div className="row listTitle">
             <button
-              aria-label="Toggle nearby parking"
+              aria-label={t(
+                "Toggle nearby parking",
+                "पास की पार्किंग दिखाएँ या छिपाएँ",
+                "जवळची पार्किंग दाखवा किंवा लपवा",
+              )}
               onClick={() =>
                 window.innerWidth <= 740 ? setSheet(!sheet) : setFound(!found)
               }
@@ -218,7 +227,7 @@ export default function Home() {
             </button>
             <label>
               <select
-                aria-label="Sort parking"
+                aria-label={t("Sort parking", "क्रम बदलें", "क्रम बदला")}
                 value={sort}
                 onChange={(e) => {
                   setSort(e.target.value);
@@ -304,7 +313,11 @@ export default function Home() {
           <div>
             <Clock3 />
             <span>
-              <b>{best ? mins(info(s, best).d) + " min" : "—"}</b>
+              <b>
+                {best
+                  ? mins(info(s, best).d) + t(" min", " मिनट", " मि.")
+                  : "—"}
+              </b>
               {t("Best walk", "पैदल समय", "चालण्याचा वेळ")}
             </span>
           </div>

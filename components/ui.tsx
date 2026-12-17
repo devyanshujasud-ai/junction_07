@@ -50,6 +50,7 @@ export function Modal({
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const t = useT();
   useEffect(() => {
     const el = ref.current!;
     el.showModal();
@@ -67,7 +68,11 @@ export function Modal({
       <div className="p-5">
         <div className="row mb-5">
           <h2>{title}</h2>
-          <button className="icon" aria-label="Close" onClick={close}>
+          <button
+            className="icon"
+            aria-label={t("Close", "बंद करें", "बंद करा")}
+            onClick={close}
+          >
             <X />
           </button>
         </div>
@@ -94,6 +99,21 @@ export function Count({ n }: { n: number }) {
 }
 export const localName = (d: Destination, lang: Lang) =>
   lang === "en" ? d.name : d[lang];
+function areaLabel(area: Destination["area"], lang: Lang) {
+  if (lang === "en") return area;
+  return area === "Sitabuldi"
+    ? "सीताबर्डी"
+    : destinations[areas.indexOf(area)][lang];
+}
+
+const searchKey = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/़/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+
 export function SearchBox({ simple = false }: { simple?: boolean }) {
   const { lang, dest, patch } = useGrid(),
     [open, set] = useState(false),
@@ -102,11 +122,11 @@ export function SearchBox({ simple = false }: { simple?: boolean }) {
     router = useRouter(),
     input = useRef<HTMLInputElement>(null),
     t = useT();
+  const query = searchKey(q);
   const list = destinations.filter((d) =>
-    [d.name, d.area, d.hi, d.mr]
-      .join(" ")
-      .toLowerCase()
-      .includes(q.trim().toLowerCase()),
+    [d.name, d.area, d.hi, d.mr, areaLabel(d.area, lang)].some((name) =>
+      searchKey(name).includes(query),
+    ),
   );
   function choose(d: Destination) {
     patch({ dest: d, selected: "" });
@@ -135,11 +155,11 @@ export function SearchBox({ simple = false }: { simple?: boolean }) {
       <Search size={19} />
       <input
         ref={input}
-        aria-label="Destination search"
+        aria-label={t("Destination search", "गंतव्य खोजें", "गंतव्य शोधा")}
         placeholder={t(
           "Search destination or landmark",
-          "स्थान या जगह खोजें",
-          "ठिकाण शोधा",
+          "गंतव्य या प्रमुख स्थान खोजें",
+          "गंतव्य किंवा जवळची खूण शोधा",
         )}
         value={
           open
@@ -158,6 +178,7 @@ export function SearchBox({ simple = false }: { simple?: boolean }) {
           highlight(0);
         }}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Escape") input.current?.blur();
           if (e.key === "ArrowDown")
             highlight(Math.max(0, Math.min(list.length - 1, index + 1)));
@@ -167,7 +188,7 @@ export function SearchBox({ simple = false }: { simple?: boolean }) {
       />
       {open ? (
         <button
-          aria-label="Close search"
+          aria-label={t("Close search", "खोज बंद करें", "शोध बंद करा")}
           onClick={() => {
             set(false);
             input.current?.blur();
@@ -198,7 +219,7 @@ export function SearchBox({ simple = false }: { simple?: boolean }) {
               >
                 <MapPin size={16} />
                 {localName(d, lang)}
-                <small>{d.area}</small>
+                <small>{areaLabel(d.area, lang)}</small>
               </button>
             ))
           )}
@@ -252,15 +273,7 @@ export function Areas() {
           onClick={() => s.patch({ dest: destinations[i], selected: "" })}
         >
           {s.dest.area === area && <MapPin size={15} strokeWidth={2.5} />}
-          {localName(
-            {
-              ...destinations[i],
-              name: area,
-              hi: i ? destinations[i].hi : "सीताबर्डी",
-              mr: i ? destinations[i].mr : "सीताबर्डी",
-            },
-            s.lang,
-          )}
+          {areaLabel(area, s.lang)}
         </button>
       ))}
     </div>
@@ -268,6 +281,7 @@ export function Areas() {
 }
 export const price = (l: ParkingLane) => (l.fee ? "₹" + l.fee + "/hr" : "Free");
 export function Confidence({ lane: l }: { lane: ParkingLane }) {
+  const t = useT();
   const s = useGrid(),
     i = info(s, l),
     [open, set] = useState(false);
@@ -279,24 +293,43 @@ export function Confidence({ lane: l }: { lane: ParkingLane }) {
           e.stopPropagation();
           set(true);
         }}
-        title="How is confidence estimated?"
+        title={t(
+          "How is confidence estimated?",
+          "भरोसे का अनुमान कैसे लगाया जाता है?",
+          "विश्वासार्हता कशी ठरवली जाते?",
+        )}
       >
         <ShieldCheck size={15} />
         {i.confidence}%
       </button>
       {open && (
-        <Modal close={() => set(false)} title="Availability confidence">
+        <Modal
+          close={() => set(false)}
+          title={t(
+            "Availability confidence",
+            "उपलब्धता की विश्वसनीयता",
+            "उपलब्धतेची विश्वासार्हता",
+          )}
+        >
           <p>
             {i.confidence}% · {l.name}
           </p>
           <div className="stack my-4">
             {Object.entries({
-              Baseline: 64,
-              "Sensor freshness": +i.sensor.toFixed(1),
-              "Community reports": i.community,
-              "Recent check-in": i.checkins,
-              "Age penalty": -Number((i.age * 1.8).toFixed(1)),
-              "Conflicting reports": i.conflict ? -18 : 0,
+              [t("Baseline", "आधार अंक", "मूळ गुण")]: 64,
+              [t("Sensor freshness", "सेंसर की जानकारी", "सेन्सरची माहिती")]:
+                +i.sensor.toFixed(1),
+              [t("Community reports", "समुदाय की रिपोर्ट", "समुदायाचे अहवाल")]:
+                i.community,
+              [t("Recent check-in", "हाल का चेक-इन", "अलीकडील चेक-इन")]:
+                i.checkins,
+              [t(
+                "Age penalty",
+                "पुरानी जानकारी की कटौती",
+                "जुन्या माहितीची वजावट",
+              )]: -Number((i.age * 1.8).toFixed(1)),
+              [t("Conflicting reports", "विरोधी रिपोर्ट", "विसंगत अहवाल")]:
+                i.conflict ? -18 : 0,
             }).map(([k, v]) => (
               <div key={k} className="row">
                 <small>{k}</small>
@@ -305,8 +338,11 @@ export function Confidence({ lane: l }: { lane: ParkingLane }) {
             ))}
           </div>
           <p>
-            Rounded and capped at 99%. Confidence estimates the quality of
-            simulated data. It never guarantees a space.
+            {t(
+              "Rounded and capped at 99%. Confidence estimates the quality of simulated data. It never guarantees a space.",
+              "अधिकतम अंक 99% हैं। यह डेमो के आँकड़ों की विश्वसनीयता का अनुमान है। खाली जगह की गारंटी नहीं है।",
+              "कमाल गुण 99% आहेत. हा डेमोमधील माहितीच्या विश्वासार्हतेचा अंदाज आहे. जागा मिळण्याची हमी नाही.",
+            )}
           </p>
         </Modal>
       )}
@@ -356,10 +392,14 @@ export function LaneCard({
       <div className="facts">
         <span>
           <Footprints />
-          {i.d} m · {mins(i.d)} {t("min", "मिनट", "मि.")}
+          {i.d} {t("m", "मी.", "मी.")} · {mins(i.d)} {t("min", "मिनट", "मि.")}
         </span>
         <em />
-        <span>{!l.fee ? t("Free", "मुफ़्त", "मोफत") : price(l)}</span>
+        <span>
+          {!l.fee
+            ? t("Free", "मुफ़्त", "मोफत")
+            : "₹" + l.fee + t("/hr", "/घंटा", "/तास")}
+        </span>
         <em />
         <Confidence lane={l} />
       </div>
@@ -370,21 +410,53 @@ export function LaneCard({
             {i.reason === "Eligible"
               ? t("Eligible", "अनुमत", "पात्र")
               : i.reason}{" "}
-            · {l.vehicles.join(", ")}
+            ·{" "}
+            {l.vehicles
+              .map((v) =>
+                v === "Two-wheeler"
+                  ? t(v, "दो पहिया", "दुचाकी")
+                  : v === "Car"
+                    ? t(v, "कार", "कार")
+                    : v,
+              )
+              .join(", ")}
           </div>
           <div>
             <Radio />
-            {i.source} · {age(i.last, s.now)} ·{" "}
-            {l.listing ? "Private" : "Public"}
+            {i.source === "Sensor"
+              ? t("Sensor", "सेंसर", "सेन्सर")
+              : i.source === "Community"
+                ? t("Community", "समुदाय", "समुदाय")
+                : t("Estimate", "अनुमान", "अंदाज")}{" "}
+            ·{" "}
+            {s.lang === "en"
+              ? age(i.last, s.now)
+              : new Date(i.last).toLocaleTimeString(s.lang + "-IN", {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}{" "}
+            ·{" "}
+            {l.listing
+              ? t("Private", "निजी", "खाजगी")
+              : t("Public", "सार्वजनिक", "सार्वजनिक")}
           </div>
           <p>
             {i.d <= 250
-              ? "Short walk"
+              ? t("Short walk", "कम पैदल दूरी", "कमी चालावे लागेल")
               : i.free / l.capacity > 0.4
-                ? "Good availability"
-                : "Nearby option"}
-            {l.fee ? " at ₹" + l.fee + " per hour" : " with no parking fee"}
-            {i.confidence >= 85 ? " and fresh data" : ""}.
+                ? t("Good availability", "पर्याप्त जगह", "भरपूर जागा")
+                : t("Nearby option", "पास का विकल्प", "जवळचा पर्याय")}
+            {l.fee
+              ? t(
+                  " at ₹" + l.fee + " per hour",
+                  " · ₹" + l.fee + "/घंटा",
+                  " · ₹" + l.fee + "/तास",
+                )
+              : t(" with no parking fee", " · मुफ़्त पार्किंग", " · मोफत पार्किंग")}
+            {i.confidence >= 85
+              ? t(" and fresh data", " · ताज़ा जानकारी", " · अद्ययावत माहिती")
+              : ""}
+            .
           </p>
         </div>
       )}
@@ -403,7 +475,11 @@ export function LaneCard({
             className="infoToggle"
             aria-expanded={more}
             onClick={() => set(!more)}
-            aria-label="Parking info"
+            aria-label={t(
+              "Parking info",
+              "पार्किंग की जानकारी",
+              "पार्किंगची माहिती",
+            )}
           >
             <ChevronDown size={15} />
           </button>
