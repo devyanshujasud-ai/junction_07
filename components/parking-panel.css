@@ -1,0 +1,253 @@
+/* Limit these styles to the map's parking sheet. */
+.explore.panel.parkingPanel {
+  --accent: #ffbc28;
+  --text: #191f29;
+  --secondary: #515b69;
+  --rule: #e5e8ec;
+  --gutter: 18px;
+  border: 0;
+  border-radius: 22px;
+  color: var(--text);
+  background: white;
+  box-shadow:
+    0 6px 24px #17243124,
+    0 1px 4px #17243112;
+  isolation: isolate;
+}
+.parkingPanel .finderBox {
+  padding: 16px var(--gutter);
+  border-bottom: 1px solid var(--rule);
+}
+.parkingPanel .finderBox .finderHeading {
+  background: transparent;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+.parkingPanel .finderHeading h2 {
+  font-size: 24px;
+  font-weight: 735;
+  letter-spacing: -0.9px;
+}
+.parkingPanel .finderHeading .filterBtn {
+  background: white;
+  color: var(--text);
+  border: 1px solid #d7dce1;
+  border-radius: 24px;
+  font-size: 13px;
+  min-height: 35px;
+  padding: 0 13px;
+}
+.parkingPanel .finderHeading .filterBtn.lit,
+.parkingPanel .filterBtn:hover {
+  background: #fff6d9 !important;
+  border-color: #d59309;
+}
+.parkingPanel .parkingHint {
+  font-size: 13px;
+  color: var(--secondary);
+  margin: 3px 0 14px;
+}
+.parkingPanel .vehicles button {
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background: #f4f5f7;
+  gap: 2px;
+  font-size: 13px;
+  color: #3c4653;
+  height: 70px;
+  flex-direction: column;
+}
+.parkingPanel .vehicles button:hover {
+  background: #eceff2;
+}
+.parkingPanel .vehicles button[aria-pressed="true"] {
+  color: var(--text);
+  background: #fff7df !important;
+  border-color: #f2aa0a;
+  box-shadow: inset 0 0 0 0.5px #f2aa0a;
+}
+.parkingPanel .vehicles :is(svg, .ev) {
+  display: none;
+}
+.parkingPanel .vehicles button::before {
+  content: "";
+  width: 54px;
+  height: 31px;
+  background: url("/parking-vehicles.svg") left center / 300% auto no-repeat;
+}
+.parkingPanel .vehicles button:nth-child(2)::before {
+  background-position: center;
+}
+.parkingPanel .vehicles button:nth-child(3)::before {
+  background-position: right center;
+}
+.parkingPanel .findBtn {
+  background: var(--accent);
+  color: #15191d;
+  font-weight: 710;
+  gap: 10px;
+  border-radius: 14px;
+  height: 48px;
+  margin-top: 12px;
+}
+.parkingPanel .findBtn:hover {
+  background: #ffb30a;
+}
+.parkingPanel .listTitle {
+  padding: 11px var(--gutter) 5px;
+  font-size: 17px;
+  font-weight: 680;
+}
+.parkingPanel .listTitle label {
+  color: var(--secondary);
+  font-size: 13px;
+}
+.parkingPanel .cards {
+  display: block;
+  scrollbar-color: #ccd2d8 transparent;
+  padding: 0 8px 5px;
+}
+.parkingPanel .laneCard {
+  padding: 12px calc(var(--gutter) - 8px);
+  border: 0;
+  border-radius: 13px;
+  position: relative;
+}
+.parkingPanel .laneCard + .laneCard::before {
+  content: "";
+  position: absolute;
+  inset: 0 10px auto;
+  height: 1px;
+  background: var(--rule);
+}
+.parkingPanel .laneCard:hover {
+  background: #f7f8fa;
+}
+.parkingPanel .laneCard.selected {
+  background: #fffaeb;
+  box-shadow: none;
+}
+.parkingPanel .spots {
+  border-radius: 20px;
+  padding: 4px 9px;
+  font-size: 13px;
+  gap: 3px;
+}
+.parkingPanel .spots small {
+  color: inherit;
+}
+.parkingPanel .facts {
+  margin: 5px 0 10px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.parkingPanel .facts em {
+  background: #ced3db;
+}
+.parkingPanel .cardActions > * {
+  font-size: 13px;
+  color: #334155;
+}
+.parkingPanel .cardActions button:first-child {
+  background: var(--text);
+  color: white;
+  padding: 6px 15px;
+  gap: 7px;
+  border: 0;
+  border-radius: 22px;
+}
+.parkingPanel .cardActions button:first-child:hover {
+  background: #374151;
+}
+.parkingPanel .infoToggle {
+  width: 34px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.parkingPanel .infoToggle:hover {
+  background: #ebedf1;
+}
+.parkingPanel .cardActions a:hover {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .parkingPanel .findBtn svg,
+  .parkingPanel .vehicles button::before {
+    transition: transform 0.22s ease-out;
+  }
+  .parkingPanel .findBtn:hover svg {
+    transform: translateX(4px);
+  }
+  .parkingPanel .vehicles button[aria-pressed="true"]::before {
+    transform: translateY(-2px);
+  }
+  .parkingPanel .cardExtra {
+    animation: showParkingInfo 0.2s ease-out;
+  }
+  @keyframes showParkingInfo {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+}
+@media (max-height: 810px), (max-width: 740px) {
+  .parkingPanel .finderBox {
+    padding-block: 12px;
+  }
+  .parkingPanel .parkingHint {
+    margin: 2px 0 9px;
+  }
+  .parkingPanel .vehicles button {
+    height: 59px;
+  }
+  .parkingPanel .findBtn {
+    height: 44px;
+    margin-top: 10px;
+  }
+  .parkingPanel .laneCard {
+    padding-block: 9px;
+  }
+  .parkingPanel .listTitle {
+    padding-block: 7px 2px;
+  }
+  .parkingPanel .facts {
+    margin: 4px 0 7px;
+  }
+}
+@media (max-width: 740px) {
+  .explore.panel.parkingPanel {
+    border-radius: 22px 22px 0 0;
+  }
+  .parkingPanel .handle {
+    background: white;
+  }
+  .parkingPanel .handle i {
+    background: #c8cdd4;
+  }
+  .parkingPanel .finderBox {
+    padding-block: 0 10px;
+  }
+  .parkingPanel .finderHeading h2 {
+    font-size: 21px;
+  }
+  .parkingPanel .listTitle {
+    padding-block: 4px 7px;
+  }
+  .parkingPanel .listTitle button {
+    font-size: 16px;
+  }
+  .parkingPanel:not(.raised) .cards {
+    display: none;
+  }
+}
+@media (max-width: 370px), (min-width: 741px) and (max-width: 1050px) {
+  .explore.panel.parkingPanel {
+    --gutter: 13px;
+  }
+  .parkingPanel .vehicles button,
+  .parkingPanel .parkingHint {
+    font-size: 12px;
+  }
+}

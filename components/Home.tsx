@@ -1,9 +1,10 @@
 "use client";
+import "./parking-panel.css";
 import dynamic from "next/dynamic";
 import { useState, useRef } from "react";
 import {
   SlidersHorizontal,
-  Navigation,
+  ArrowRight,
   Play,
   ArrowUpRight,
   ParkingSquare,
@@ -151,7 +152,9 @@ export default function Home() {
         <Areas />
       </div>
       <div className="discovery">
-        <aside className={"panel explore " + (sheet ? "raised" : "")}>
+        <aside
+          className={"panel explore parkingPanel " + (sheet ? "raised" : "")}
+        >
           <button
             className="handle"
             aria-label="Toggle parking list"
@@ -174,10 +177,7 @@ export default function Home() {
           </button>
           <div className="finderBox">
             <div className="row finderHeading">
-              <h2>
-                <ParkingSquare aria-hidden size={24} />
-                {t("Find parking", "पार्किंग खोजें", "पार्किंग शोधा")}
-              </h2>
+              <h2>{t("Find parking", "पार्किंग खोजें", "पार्किंग शोधा")}</h2>
               <button
                 className={"filterBtn " + (filtered ? "lit" : "")}
                 onClick={() => setFilters(true)}
@@ -196,12 +196,12 @@ export default function Home() {
             </p>
             <Vehicles />
             <button className="btn primary w-full findBtn" onClick={find}>
-              <Navigation fill="currentColor" size={18} />
               {t(
                 "Find best parking",
                 "सर्वश्रेष्ठ पार्किंग खोजें",
                 "सर्वोत्तम पार्किंग शोधा",
               )}
+              <ArrowRight size={20} aria-hidden />
             </button>
           </div>
           <div className="row listTitle">
