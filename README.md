@@ -1,62 +1,126 @@
+<div align="center">
+
+<img src="public/header-pin.svg" width="46" alt="">
+
 # GalliGrid
 
-**Find a Galli. Free the Main Road.** A browser-based hackathon prototype for side-lane parking in Sitabuldi, Dharampeth and Sadar, Nagpur.
+**Find a galli. Free the main road.**
 
-## Run it
+A side-street parking prototype for Sitabuldi, Dharampeth and Sadar in Nagpur.
 
-Use Node.js 22 or 24 and npm. No keys, database, login or external map provider are required.
+[**Open the interactive demo**](https://junction-07.vercel.app/) · [Two-minute walkthrough](DEMO_GUIDE.md) · [Try the impact model](https://junction-07.vercel.app/impact)
+
+</div>
+
+[![GalliGrid recommends Variety Square Lane and draws a 340 m walking route to Sitabuldi Interchange on the 3D map.](docs/images/parking.webp)](https://junction-07.vercel.app/)
+
+**Would you walk five minutes to avoid circling a busy main road?** In the Sitabuldi demo, GalliGrid finds 12 open spaces on Variety Square Lane, a 340 m walk from the metro. Drivers can compare nearby side streets (*gallis*) by walking distance, availability, price and how recently each count was updated.
+
+**36 simulated lanes** · **3 neighbourhoods** · **English, हिन्दी and मराठी** · **No sign-in or API keys**
+
+> [!IMPORTANT]
+> This is an independent, browser-based simulation. The map, parking rules, prices and availability are illustrative. Never use the demo for real navigation or as permission to park.
+
+## Try it in 90 seconds
+
+On the [map](https://junction-07.vercel.app/), choose **Start Live Demo** (**Live Demo** on mobile) for a nine-step guided tour. To test the parking logic yourself, try this sequence in a fresh browser session.
+
+| Step | Action | What to look for |
+| --- | --- | --- |
+| 1 | In Sitabuldi, choose **Car** → **Find best parking**. | Compare the walk, fee and available spaces. Select the confidence percentage to see how it was calculated. |
+| 2 | Open **Menu → Hardware simulator**. Keep **Variety Square Lane** in **Open street** mode. | The simulated junction sign starts at 12 spaces. |
+| 3 | Select **Vehicle entered**, then **Confirm parked**. | Entry alone leaves 12 spaces. Confirmation changes the count to 11. A vehicle passing through should never consume a parking space. |
+| 4 | Return to **Parking map** in the same tab. | The map and recommendation list now use the updated count. |
+
+Use **Menu → Reset Demo** to restore the original data. This clears local passes, reports, listings and simulation changes.
+
+| [Lane simulator](https://junction-07.vercel.app/hardware) | [Municipal dashboard](https://junction-07.vercel.app/dashboard) |
+| --- | --- |
+| [![Simulated ESP32, street layout, entry controls and a junction sign showing 12 spaces.](docs/images/sensor.webp)](docs/images/sensor.webp) | [![Operator dashboard showing occupancy, sensor coverage, restrictions and high-demand locations.](docs/images/dashboard.webp)](docs/images/dashboard.webp) |
+| Test passing traffic, confirmed parking and sensor outages. | Restrict a lane, then check whether the driver can still select it. |
+
+## How a recommendation is made
+
+1. **Check eligibility.** Exclude full, blocked, restricted and out-of-hours lanes. Apply vehicle compatibility, maximum walk, accessibility and fee filters. Exclude estimates that are at least 45 minutes old.
+2. **Rank eligible lanes.** The [scoring function](lib/store.ts) awards up to 35 points for a shorter walk, 25 for a higher share of free spaces, 20 for confidence, 10 for a lower fee and 10 for lower forecast demand.
+3. **Show the evidence.** The driver can inspect the source, age and confidence of an estimate. Sensor freshness, community reports and recent check-ins contribute to confidence. Conflicting reports and older information reduce it.
+
+A “lane full” report can temporarily suppress a recommendation. A “space available” report cannot create capacity. Reports expire after ten minutes. A simulated check-in holds one space until checkout or expiry.
+
+### Other ways to try GalliGrid
+
+- **[Quick finder and QR](https://junction-07.vercel.app/find)** — Try English, Hindi or Marathi. Select a vehicle, search for `सदर बाजार` and find the nearest eligible lane. Voice input depends on browser support and permission.
+- **[Parking pass](https://junction-07.vercel.app/pass)** — Check in from a lane’s detail page, download a QR pass, extend the session or check out.
+- **[Galli-Share](https://junction-07.vercel.app/share)** — Explore private spaces or [list a space as an owner](https://junction-07.vercel.app/owner). Reservations and payments are simulated.
+
+## Could side streets absorb main-road parking?
+
+The [impact simulator](https://junction-07.vercel.app/impact) keeps total demand fixed so the effect of moving vehicles is visible. Its default scenario starts with 155 vehicles, 109 usable side-street bays, 50% adoption and 60% sensor coverage.
+
+| Default scenario | Before | After |
+| --- | ---: | ---: |
+| Vehicles on the main road | 120 | 72 |
+| Vehicles in side streets | 35 | 83 |
+| **Total vehicles** | **155** | **155** |
+
+**48 vehicles move in this model.** The [calculation](lib/store.ts) scales adoption by a coverage factor and caps the result at remaining capacity. At 60% sensor coverage the model uses a factor of 0.5 + 0.6 ÷ 2 = 0.8. That gives 120 × 0.50 × 0.80 = 48, within the 74 vacant bays. Set adoption to zero to see the shift disappear.
+
+[![Impact simulator with adjustable demand, participating lanes, capacity, adoption and sensor coverage.](docs/images/impact.webp)](https://junction-07.vercel.app/impact)
+
+These are scenario outputs, not measured results in Nagpur. A [proposed pilot](https://junction-07.vercel.app/about) would start with 5–10 verified lanes in Sitabuldi. Compare main-road parking counts and search times at matching hours before and after the trial. Track incorrect availability reports, resident complaints and emergency access alongside utilisation.
+
+## Run locally
+
+Use Node.js 22 or 24 and npm. No database, map token or environment file is required.
 
 ```sh
+git clone https://github.com/devyanshujasud-ai/junction_07.git
+cd junction_07
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000 and choose **Start Live Demo**. The menu opens all screens and **Reset Demo**. Reset clears the simulated sessions, reports, settings and host listings in this browser.
+Open [localhost:3000](http://localhost:3000). To test the map without WebGL, open the [Canvas fallback](http://localhost:3000/?fallback=1).
 
-| Command | Purpose |
+### Verification
+
+| Command | Checks |
 | --- | --- |
-| npm run dev | Next.js development server |
-| npm run typecheck | TypeScript checks |
-| npm run lint | ESLint |
-| npm test | Simulation tests |
-| npm run build | Optimized Next.js build |
-| npm start | Serve a completed build |
-| npm run test:browser | Playwright smoke tests against a running server |
+| `npm test` | [Simulation rules](tests/simulation.test.ts), [street geometry and walking routes](tests/geometry.test.ts) |
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint |
+| `npm run test:browser` | [Chromium walkthrough](tests/browser.mjs), language persistence, keyboard controls, Canvas fallback and six viewport widths from 360 to 1920 px |
+| `npm run build` then `npm start` | Production build and local server |
 
-Browser tests use system Chromium at /usr/bin/chromium when available. Otherwise install a test browser with `npx playwright install chromium`. The tests default to port 3000. Override with `BASE_URL=http://localhost:3100 npm run test:browser` for a different test server.
+Run browser tests in a second terminal while the app is running. They use `/usr/bin/chromium` when available. Otherwise run `npx playwright install chromium` first. For another port, use `BASE_URL=http://localhost:3100 npm run test:browser`.
 
-## Structure
+## Engineering notes
 
-- `app/` holds the App Router shell, root map, dynamic screen routing, favicon and responsive Tailwind/CSS styling.
-- `components/Map.tsx`, `Home.tsx` and `lib/city.ts` implement discovery, camera controls, the bundled city model and the projected Canvas renderer. MapLibre handles the interactive geographic camera. Without WebGL the same local scene has pointer, zoom, rotation and pitch controls. Append `?fallback=1` to exercise this path.
-- `lib/data.ts` defines destinations, 36 seeded lanes, vehicle types and scenario inputs. `lib/store.ts` owns eligibility, ranking, sensors, reports, sessions and shared totals in a persisted Zustand store.
-- `components/Parking.tsx` implements `/lane/[id]` and `/pass`. The multilingual `/find` route includes voice input and a downloadable QR sign. `/share` and `/owner` share the private listings.
-- `/hardware`, `/dashboard`, `/impact` and `/about` cover the illustrated ESP32 and LED simulation, Recharts analytics, scenario model and pilot proposal. `components/Tour.tsx` runs a nine-step guided demonstration.
-- `tests/` contains regression tests and a Chromium walkthrough.
+| Layer | Implementation |
+| --- | --- |
+| Interface | [Next.js App Router](app/), React, TypeScript and Tailwind CSS. [Header and language controls](components/Shell.tsx) share the selected language with the [finder](components/ui.tsx). |
+| Parking data | [Seed data](lib/data.ts) and a [Zustand store](lib/store.ts) connect the driver, sensor, host and operator views in one browser session. |
+| Street network | [Street geometry](lib/network.ts) supplies parking segments, parcel corners, walking paths and distances. The displayed walk follows the same network used for ranking. |
+| 3D map | [MapLibre camera](components/Map.tsx) and a [Canvas renderer](lib/city.ts) draw the bundled city without remote tiles. [Building rendering](lib/architecture.ts) uses simpler silhouettes during movement and restores detail when the camera settles. |
+| Analytics | [Operator dashboard](components/Dashboard.tsx), [Recharts visualisations](components/Graph.tsx) and [scenario controls](components/Impact.tsx) expose the simulation state. |
 
-## How the simulation works
+<details>
+<summary><strong>Regenerate the seven building models in Blender</strong></summary>
 
-The simulation clock for opening hours starts at 14:00 and advances with elapsed time. Ticket timestamps use the actual clock in India. Eligible lanes must be open, fresh, compatible, unblocked and have space. Ranking adds normalized scores for walk distance (35%), free share (25%), estimated confidence (20%), lower hourly fee (10%) and lower forecast demand (10%).
-
-Confidence combines a baseline, sensor freshness, community reports, recent check-ins, age and conflict penalties. Reports expire in ten minutes. One person can report once per lane per minute. A full report temporarily suppresses availability. An available report cannot manufacture capacity. Sensor heartbeats refresh online estimates. Information older than 45 minutes is excluded. A check-in holds one simulated unit until checkout or expiry. Controlled-entry estimates reconcile with confirmations. Open-street traffic alone never books a space.
-
-The illustrative impact model moves drivers between two inventories while keeping total demand fixed. The default scenario has 155 vehicles, 109 effective side-lane bays and 35 initially occupied bays. Forty-eight vehicles move into side lanes. The impact page also accepts a snapshot of the open network.
-
-## Scope and limits
-
-- All lane geometry, distances, rules, charges, reports, sensors, demand curves and availability are illustrative. The map is an original local schematic anchored around approximate Nagpur locations. Landmark and metro alignments are approximate. Never use it for real navigation or as evidence of permission to park.
-- Data is local to the browser. There is no authentication, real payment, real reservation, government affiliation, background service or cross-device sync. QR passes reference a local record. Downloaded passes are snapshots. A public check-in is a report and offers no authorization or towing protection.
-- Optional speech recognition depends on browser support, permissions and the browser provider. Text and preset destinations remain available. Geolocation is optional and limited to the selected demo area. The simple finder supports English, Hindi and Marathi. Operator tools use English.
-- No map tiles or fonts are fetched from external services. The app still needs its own Next.js server and assets. Measured benefits and hardware costs require pilot validation.
-
-See [the judge presentation](DEMO_GUIDE.md) and [Vercel deployment guide](VERCEL_DEPLOYMENT.md).
-
-## Editing the city model
-
-The web app loads seven local building meshes from `lib/buildings.json`. The Blender source generator in `tools/build_city.py` creates separate collections for the arcade, courtyard apartments, terrace block, hipped-roof mill, office tower, residential tower and metro interchange. From the repository root, regenerate the web geometry and an editable Blender scene with Blender 4.3:
+The app ships with [prebuilt geometry](lib/buildings.json). Blender is only required to edit or regenerate the models. With Blender 4.3 on your path, run the [generator](tools/build_city.py) from the repository root.
 
 ```sh
 blender -b -t 2 -P tools/build_city.py -- /absolute/path/to/GalliGrid.blend
 ```
 
-Blender is only needed to regenerate models. The renderer in `lib/architecture.ts` fits each mesh to its parcel and uses cached window and balcony textures instead of drawing thousands of individual window faces. During camera movement it uses simpler silhouettes and restores detail when the camera settles. The street network in `lib/network.ts` supplies the parcel corners, parking segments, walking paths and distances. Building heights compress where they would obscure highlighted paths. These models illustrate a neighbourhood and do not reproduce surveyed Nagpur buildings.
+Replace the output path with a writable location. The script exports the web geometry and an editable scene containing an arcade, courtyard apartments, a terrace block, a mill, two towers and a metro interchange.
+
+</details>
+
+### Data and deployment boundaries
+
+- The browser stores demo state locally. There is no authentication, shared backend, cross-device synchronisation or live sensor feed. Downloaded passes are snapshots of local records.
+- The parking finder supports three languages. Operator tools use English. Optional geolocation is limited to the selected demo area. Speech recognition may use the browser provider’s service.
+- Street layouts and buildings are schematic. The project has no municipal affiliation. A real deployment would require verified parking permissions, surveyed routes and field validation.
+
+[Deployment guide](VERCEL_DEPLOYMENT.md) · [Presentation guide](DEMO_GUIDE.md) · [Open GalliGrid](https://junction-07.vercel.app/)
