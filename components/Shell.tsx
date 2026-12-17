@@ -57,7 +57,16 @@ function Header() {
       <header className={"topBar " + (path === "/" ? "homeBar" : "")}>
         <Link href="/" className="brand" onClick={() => set("")}>
           <span />
-          Galli<b>Grid</b>
+          <div>
+            Galli<b>Grid</b>
+            <small>
+              {t(
+                "Nagpur parking services",
+                "नागपुर पार्किंग सेवाएँ",
+                "नागपूर पार्किंग सेवा",
+              )}
+            </small>
+          </div>
         </Link>
         {path === "/" ? (
           <SearchBox />
@@ -100,10 +109,12 @@ function Header() {
           </button>
           <button
             className="icon menuBtn"
-            aria-label="Menu"
+            aria-label={t("Menu", "मेन्यू", "मेनू")}
+            aria-expanded={menu === "nav"}
             onClick={() => toggle("nav")}
           >
             {menu === "nav" ? <X /> : <Menu />}
+            <span>{t("Menu", "मेन्यू", "मेनू")}</span>
           </button>
         </div>
         {menu && menu !== "reset" && (
@@ -132,6 +143,11 @@ function Header() {
                       approvals or live data.
                     </p>
                   )}
+                  {menu === "nav" && (
+                    <small>
+                      {t("Parking services", "पार्किंग सेवाएँ", "पार्किंग सेवा")}
+                    </small>
+                  )}
                   {menu === "role" && <small>Switch demo role</small>}
                   {menu !== "demo" &&
                     (menu === "role"
@@ -141,6 +157,7 @@ function Header() {
                       <Link
                         key={url}
                         href={url}
+                        aria-current={url === path ? "page" : undefined}
                         className={url === path ? "lit" : ""}
                       >
                         <Icon />
@@ -151,7 +168,7 @@ function Header() {
                     <>
                       <hr />
                       <button
-                        className="text-cyan-300"
+                        className="text-blue-800"
                         onClick={() => {
                           router.push("/");
                           startTour();

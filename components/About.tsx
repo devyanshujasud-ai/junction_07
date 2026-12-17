@@ -53,7 +53,7 @@ export default function About() {
           "Expand into Dharampeth and Sadar, onboard willing private hosts and explore municipal integration.",
         ].map((v, i) => (
           <p key={v}>
-            <b className="text-cyan-300">Phase {i + 1} · </b>
+            <b className="text-blue-800">Phase {i + 1} · </b>
             {v}
           </p>
         ))}

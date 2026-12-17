@@ -252,7 +252,7 @@ export function LanePage({ id }: { id: string }) {
                 </small>
               </>
             )}
-            {msg && <p className="text-amber-400">{msg}</p>}
+            {msg && <p className="text-amber-800">{msg}</p>}
           </section>
           <Reports lane={l} />
         </div>
@@ -264,7 +264,7 @@ export function Empty({ title }: { title: string }) {
   return (
     <div className="page">
       <div className="blockPanel stack text-center max-w-md mx-auto justify-items-center py-12">
-        <TicketCheck className="text-cyan-300" size={40} />
+        <TicketCheck className="text-blue-800" size={40} />
         <h2>{title}</h2>
         <Link className="btn primary" href="/">
           Find parking
@@ -283,15 +283,15 @@ export function downloadQR(
   output.width = 800;
   output.height = 640 + lines.length * 44;
   const ctx = output.getContext("2d")!;
-  ctx.fillStyle = "#07111f";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, 800, output.height);
   ctx.textAlign = "center";
   ctx.font = "bold 48px Arial";
-  ctx.fillStyle = "#22d3ee";
+  ctx.fillStyle = "#0758a5";
   ctx.fillText("GalliGrid", 400, 80);
   ctx.drawImage(canvas, 190, 120, 420, 420);
   lines.forEach((line, n) => {
-    ctx.fillStyle = "#f8fafc";
+    ctx.fillStyle = "#152e49";
     ctx.font = n ? "25px Arial" : "bold 33px Arial";
     ctx.fillText(line, 400, 605 + 44 * n, 750);
   });

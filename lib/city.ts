@@ -134,7 +134,10 @@ export function paint(
   const g = canvas.getContext("2d")!,
     w = canvas.clientWidth,
     h = canvas.clientHeight;
-  const res = Math.min(2, window.devicePixelRatio || 1);
+  const res = Math.min(
+    2,
+    Math.max(w * h < 1550000 ? 1.5 : 1, window.devicePixelRatio || 1),
+  );
   if (
     canvas.width !== Math.round(w * res) ||
     canvas.height !== Math.round(h * res)
@@ -144,7 +147,7 @@ export function paint(
   }
   g.setTransform(res, 0, 0, res, 0, 0);
   const p = projection(v);
-  g.fillStyle = "#101d2e";
+  g.fillStyle = "#ffffff";
   g.fillRect(0, 0, w, h);
   function path(poly: Point[], closed = false) {
     g.beginPath();
@@ -203,18 +206,18 @@ export function paint(
       color,
     );
   }
-  g.fillStyle = "#223144";
+  g.fillStyle = "#e1e1d9";
   g.fillRect(0, 0, w, h);
   const trees: Point[] = [];
   if (!detail) {
-    for (const r of roads) line(r.path.map(planar), r.size * v.k, "#364559");
+    for (const r of roads) line(r.path.map(planar), r.size * v.k, "#ffffff");
   } else {
     for (const r of roads) {
-      strip(r, 0, r.size + 7, "#485565", -0.025, 1.025);
-      strip(r, 0, r.size + 2, "#657183");
+      strip(r, 0, r.size + 7, "#ced4d6", -0.025, 1.025);
+      strip(r, 0, r.size + 2, "#b1bec7");
     }
     for (const r of roads)
-      strip(r, 0, r.size, r.size > 20 ? "#2a3444" : "#202b3b", -0.05, 1.05);
+      strip(r, 0, r.size, r.size > 20 ? "#e4e9ec" : "#f7f8f9", -0.05, 1.05);
     for (const r of roads) {
       const main = r.size >= 30;
       const k = v.k;
@@ -225,14 +228,14 @@ export function paint(
       if (r.size >= 17 || k > 0.76) {
         g.setLineDash([3 * k, 4 * k]);
         if (main) {
-          line(segment(-8), k * 0.72, "#afbdcb9a");
-          line(segment(8), k * 0.72, "#afbdcb9a");
-        } else line(segment(0), k * 0.6, "#a9bacb95");
+          line(segment(-8), k * 0.72, "#8699adaa");
+          line(segment(8), k * 0.72, "#8699adaa");
+        } else line(segment(0), k * 0.6, "#899bad99");
         g.setLineDash([]);
       }
       if (detail && k > 0.6 && visible(p(roadPoint(r, 0.5, 0)), 115 * k)) {
         for (const side of [-1, 1]) {
-          line(segment(side * (r.size / 2 - 1)), 0.55 * k, "#95a5b480");
+          line(segment(side * (r.size / 2 - 1)), 0.55 * k, "#99aaba99");
           for (let i = 0; i < 3; i++) {
             const t = 0.2 + 0.28 * i + 0.12 * r.mark;
             if ((r.mark * 31 + i + side * 2) % 3 < 1.5)
@@ -257,15 +260,15 @@ export function paint(
         }
         if (r.size >= 14 || r.mark > 0.76)
           for (let d = -r.size / 2 + 1; d < r.size / 2; d += 1.7)
-            strip(r, d, 0.85, "#92a3b68a", 0.145, 0.17);
+            strip(r, d, 0.85, "#8b9fae99", 0.145, 0.17);
       }
     }
   }
   for (const park of city.parks)
     if (visible(p(park.path[0]), 210 * v.k)) {
-      fill(park.path.map(planar), "#183d39");
+      fill(park.path.map(planar), "#c2e3ba");
       if (detail) trees.push(...park.trees);
-      line([p(park.path[0]), p(park.path[2])], 1.6 * v.k, "#577365");
+      line([p(park.path[0]), p(park.path[2])], 1.6 * v.k, "#fff6ce");
     }
   const blocks = city.buildings
     .filter((b) => {
@@ -287,7 +290,7 @@ export function paint(
       const ground = b.poly.map(planar);
       fill(
         [ground[0], shadow[0], shadow[1], shadow[2], ground[2], ground[3]],
-        "#030a1796",
+        "#3040555a",
       );
       if (detail && v.k > 0.6) {
         fill(ground, "#07111f");
@@ -301,12 +304,12 @@ export function paint(
     const [x, y] = p(t);
     if (!visible([x, y], 18 * v.k)) continue;
     const radius = (3 + (i % 4) * 0.85) * v.k;
-    g.fillStyle = "#07151ccc";
+    g.fillStyle = "#405f4844";
     g.beginPath();
     g.arc(x + radius * 0.55, y - 0.4 * radius, radius * 1.2, 0, tau);
     g.fill();
     const top = y - radius * Math.sin(v.pitch);
-    g.fillStyle = ["#16403b", "#17433e", "#21504b", "#1c3939"][i % 4];
+    g.fillStyle = ["#62a66f", "#539368", "#82b575", "#689f61"][i % 4];
     g.beginPath();
     g.arc(x, top, radius, 0, tau);
     g.fill();
@@ -314,8 +317,8 @@ export function paint(
       for (let n = 0; n < 5; n++) {
         const angle = n * 2.4 + i;
         g.fillStyle = [
-          "#458e6e65",
-          "#38796298",
+          "#c2ec9865",
+          "#8dc77898",
           "#246455a3",
           "#3d7d6480",
           "#6f996e5a",
@@ -339,7 +342,7 @@ export function paint(
           r,
           r.size * 0.28,
           3,
-          ["#f43f5e", "#f59e0b", "#22c55e"][Math.floor(r.mark * 3)] + "bc",
+          ["#b91c32", "#a85600", "#007443"][Math.floor(r.mark * 3)] + "bc",
           0.03,
           0.97,
         );
@@ -477,17 +480,17 @@ export function paint(
     );
   }
   const fog = g.createLinearGradient(0, 0, 0, h);
-  fog.addColorStop(0, "#07111fa0");
-  fog.addColorStop(0.35, "#07111f21");
-  fog.addColorStop(0.7, "#07111f15");
-  fog.addColorStop(1, "#07111f60");
+  fog.addColorStop(0, "#fff3dc38");
+  fog.addColorStop(0.35, "#f5fbff11");
+  fog.addColorStop(0.7, "#ffffff04");
+  fog.addColorStop(1, "#ffffff05");
   g.fillStyle = fog;
   g.fillRect(0, 0, w, h);
   if (w < 600 && h < 400) return;
   g.textAlign = "center";
   g.lineJoin = "round";
   g.lineWidth = 4;
-  g.strokeStyle = "#101d2e";
+  g.strokeStyle = "#ffffff";
   function label(
     name: string,
     q: Point,
@@ -585,7 +588,7 @@ export function paint(
         target,
         normal(Math.atan2(z - y, u - x)),
         "500 11px Arial",
-        "#a2b2c5",
+        "#425973",
       );
     });
   }
@@ -686,15 +689,15 @@ export function paint(
         q,
         0,
         "600 13px Arial",
-        d.name.includes("Garden") ? "#72c2a5" : "#c1cfde",
+        d.name.includes("Garden") ? "#005f39" : "#223953",
       );
     }
   if (area === "Sitabuldi") {
     if (v.k > 0.65)
-      label("S I T A B U L D I", [7, -181], 0, "bold 15px Arial", "#a1afc4");
+      label("S I T A B U L D I", [7, -181], 0, "bold 15px Arial", "#26415d");
     if (v.k > 0.75)
-      label("D H A N T O L I", [-270, 465], 0, "bold 16px Arial", "#879ab0");
+      label("D H A N T O L I", [-270, 465], 0, "bold 16px Arial", "#32485d");
     if (w > 740)
-      label("Sitabuldi Fort", [370, -389], 0, "600 14px Arial", "#bdcadb");
+      label("Sitabuldi Fort", [370, -389], 0, "600 14px Arial", "#273e55");
   }
 }

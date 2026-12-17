@@ -345,13 +345,12 @@ export function LaneCard({
       }}
     >
       <div className="row gap-2">
-        <button className="laneName truncate" onClick={select}>
+        <button className="laneName" onClick={select}>
           {l.name}
         </button>
         <span className="spots" style={{ color: i.color }}>
-          <i />
           {i.free}
-          <small>/ {l.capacity}</small>
+          <small>/ {l.capacity}</small> {t("open", "खाली", "रिकाम्या")}
         </span>
       </div>
       <div className="facts">

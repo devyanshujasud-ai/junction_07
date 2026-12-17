@@ -129,12 +129,12 @@ export function info(s: Data, l: ParkingLane) {
       : "Estimate";
   const color =
     status !== "Open"
-      ? "#94A3B8"
+      ? "#465b70"
       : !free
-        ? "#F43F5E"
+        ? "#b91c32"
         : free / l.capacity > 0.4
-          ? "#22C55E"
-          : "#F59E0B";
+          ? "#007443"
+          : "#a85600";
   const reason =
     status !== "Open"
       ? status

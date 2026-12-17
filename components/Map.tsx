@@ -109,14 +109,14 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
             : 0.41
           : clamp(
               Math.min(
-                (w - left) / (small ? 710 : 905),
-                (h - top - bottom) / (small ? 535 : 605),
+                (w - left) / (small ? 760 : 1000),
+                (h - top - bottom) / (small ? 540 : 626),
               ),
               1.72,
-              0.52,
+              0.47,
             ),
         cx: (w + left) / 2 - (small && !mini ? 10 : 0),
-        cy: (h + top - bottom) / 2,
+        cy: (h + top - bottom) / 2 - (mini || small ? 0 : 26),
         focal: h * 1.5,
       };
     };
@@ -278,7 +278,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
               {
                 id: "base",
                 type: "background",
-                paint: { "background-color": "#101D2E" },
+                paint: { "background-color": "#ffffff" },
               },
             ],
           },
@@ -446,7 +446,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
           >
             {selected && !mini && (
               <g>
-                {["#07111f", "#22d3ee", "#fff"].map((color, i) => (
+                {["#ffffff", "#0758a5", "#fff"].map((color, i) => (
                   <polyline
                     key={color}
                     points={walk
@@ -533,7 +533,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
                   (on ? "focused " : "") +
                   (preview ? "previewPin" : "")
                 }
-                style={{ ...pos(l.p), color: i.color }}
+                style={{ ...pos(l.p), backgroundColor: i.color }}
                 aria-label={l.name + " · " + i.free + " spaces"}
                 title={l.name + " · " + i.reason}
                 onClick={() => {

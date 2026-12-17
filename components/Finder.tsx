@@ -138,7 +138,7 @@ export function Finder() {
           (l ? (
             <article className="blockPanel stack border-cyan-800">
               <h2>{l.name}</h2>
-              <b className="text-green-400">
+              <b className="text-green-800">
                 {i.free} {t("spaces available", "जगह उपलब्ध", "जागा उपलब्ध")}
               </b>
               <p>

@@ -22,7 +22,7 @@ export const CityMap = dynamic(() => import("./Map"), {
   ssr: false,
   loading: () => (
     <div className="city grid place-items-center">
-      <MapPinned className="animate-pulse text-cyan-400" />
+      <MapPinned className="animate-pulse text-blue-800" />
     </div>
   ),
 });
@@ -173,8 +173,11 @@ export default function Home() {
             <i />
           </button>
           <div className="finderBox">
-            <div className="row mb-4">
-              <h2>{t("Find parking", "पार्किंग खोजें", "पार्किंग शोधा")}</h2>
+            <div className="row finderHeading">
+              <h2>
+                <ParkingSquare aria-hidden size={24} />
+                {t("Find parking", "पार्किंग खोजें", "पार्किंग शोधा")}
+              </h2>
               <button
                 className={"filterBtn " + (filtered ? "lit" : "")}
                 onClick={() => setFilters(true)}
@@ -184,6 +187,13 @@ export default function Home() {
                 {filtered && " •"}
               </button>
             </div>
+            <p className="parkingHint">
+              {t(
+                "Park on a side street. Keep main roads clear.",
+                "गली में पार्क करें। मुख्य सड़क खाली रखें।",
+                "गल्लीत पार्क करा. मुख्य रस्ता मोकळा ठेवा.",
+              )}
+            </p>
             <Vehicles />
             <button className="btn primary w-full findBtn" onClick={find}>
               <Navigation fill="currentColor" size={18} />
@@ -309,7 +319,7 @@ export default function Home() {
             <span key={name}>
               <i
                 style={{
-                  background: ["#22C55E", "#F59E0B", "#F43F5E", "#94A3B8"][i],
+                  background: ["#007443", "#a85600", "#b91c32", "#465b70"][i],
                 }}
               />
               {name}

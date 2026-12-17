@@ -33,7 +33,7 @@ const steps = [
   ],
   [
     "/",
-    "Follow the cyan route",
+    "Follow the blue route",
     "The highlighted walk connects the suggested parking entrance to the interchange.",
     ".routeCallout",
   ],

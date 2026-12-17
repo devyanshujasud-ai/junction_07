@@ -169,6 +169,10 @@ try {
   await go("/about");
   await expect("Proposed pilot");
   await click("Menu");
+  await p.locator(".flyout.nav").waitFor();
+  await click("Menu");
+  await p.locator(".flyout.nav").waitFor({ state: "hidden" });
+  await click("Menu");
   await click("Reset Demo");
   await p.locator("dialog").getByText("Reset Demo", { exact: true }).click();
   await pathIs("/");

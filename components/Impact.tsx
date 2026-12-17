@@ -69,17 +69,17 @@ export default function Impact() {
               <div className="stat" key={name}>
                 <small>{name}</small>
                 <div className="flex items-center gap-2 my-2">
-                  <b className={!enabled ? "text-cyan-300" : ""}>
+                  <b className={!enabled ? "text-blue-800" : ""}>
                     {a}
                     {unit}
                   </b>
                   <ArrowRight size={14} />
-                  <b className={enabled ? "text-cyan-300" : ""}>
+                  <b className={enabled ? "text-blue-800" : ""}>
                     {b}
                     {unit}
                   </b>
                 </div>
-                <span className="text-green-400">
+                <span className="text-green-800">
                   {i === 2 ? "+" : ""}
                   {Math.round(((b - a) / (a || 1)) * 100)}%{" "}
                   {i === 2 ? "relative gain" : "change"}
