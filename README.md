@@ -19,7 +19,20 @@ A side-street parking prototype for Sitabuldi, Dharampeth and Sadar in Nagpur.
 **36 simulated lanes** · **3 neighbourhoods** · **English, हिन्दी and मराठी** · **No sign-in or API keys**
 
 > [!IMPORTANT]
-> This is an independent, browser-based simulation. The map, parking rules, prices and availability are illustrative. Never use the demo for real navigation or as permission to park.
+> The city is an independent, browser-based simulation. The separate USB monitor can show real hardware readings. The map, parking rules, prices and availability are illustrative. Never use the demo for real navigation or as permission to park.
+
+## Connect a real ESP32
+
+[Open the parking monitor](https://junction-07.vercel.app/hardware) · [Arduino sketch](public/firmware/GalliGrid/GalliGrid.ino)
+
+[![Three-bay parking monitor in preview mode showing two sample cars, one vacancy and sample readings.](docs/images/esp32.webp)](https://junction-07.vercel.app/hardware)
+
+1. Use a USB data cable and desktop Chrome or Edge. Install **esp32 by Espressif Systems**, **Adafruit GFX**, **Adafruit SSD1306** and their dependencies in Arduino IDE. Open `GalliGrid.ino` in a folder named `GalliGrid`. Select your ESP32 board and port, then upload once.
+2. Close Serial Monitor and Serial Plotter. In **Menu → ESP32 parking**, click **Connect ESP32** and select that port. The board may reboot when opened. Wait for **LIVE USB**.
+3. Test one bay at a time. Check the OLED against the billboard. The two ultrasonic sensors use TRIG/ECHO pairs 5/18 and 19/23. A reading below 15 cm means parked. A timeout means unknown. The IR input on GPIO 27 is active low. The 128×64 SSD1306 uses SDA 21, SCL 22 and address `0x3C`. Use 3.3 V safe inputs and level-shift any 5 V outputs.
+4. Keep the tab open. Disconnect before reprogramming. The page reads newline-delimited frames at 115200 baud. For example, `GG1,8,25,0,1` means 8 cm, 25 cm, IR low and OLED detected at boot. An ultrasonic timeout is `-1`. Three seconds without a valid frame clears all live counts.
+
+USB data stays in the connected tab. It does not change the 36 simulated lanes or broadcast to other visitors. The **Preview animation** button uses labelled sample data. If you see no frames, check the port, cable and uploaded firmware. An OLED-only sketch does not transmit readings.
 
 ## Try it in 90 seconds
 
@@ -28,13 +41,13 @@ On the [map](https://junction-07.vercel.app/), choose **Start Live Demo** (**Liv
 | Step | Action | What to look for |
 | --- | --- | --- |
 | 1 | In Sitabuldi, choose **Car** → **Find best parking**. | Compare the walk, fee and available spaces. Select the confidence percentage to see how it was calculated. |
-| 2 | Open **Menu → Hardware simulator**. Keep **Variety Square Lane** in **Open street** mode. | The simulated junction sign starts at 12 spaces. |
+| 2 | Open the [lane simulator](https://junction-07.vercel.app/simulator). Keep **Variety Square Lane** in **Open street** mode. | The simulated junction sign starts at 12 spaces. |
 | 3 | Select **Vehicle entered**, then **Confirm parked**. | Entry alone leaves 12 spaces. Confirmation changes the count to 11. A vehicle passing through should never consume a parking space. |
 | 4 | Return to **Parking map** in the same tab. | The map and recommendation list now use the updated count. |
 
 Use **Menu → Reset Demo** to restore the original data. This clears local passes, reports, listings and simulation changes.
 
-| [Lane simulator](https://junction-07.vercel.app/hardware) | [Municipal dashboard](https://junction-07.vercel.app/dashboard) |
+| [Lane simulator](https://junction-07.vercel.app/simulator) | [Municipal dashboard](https://junction-07.vercel.app/dashboard) |
 | --- | --- |
 | [![Simulated ESP32, street layout, entry controls and a junction sign showing 12 spaces.](docs/images/sensor.webp)](docs/images/sensor.webp) | [![Operator dashboard showing occupancy, sensor coverage, restrictions and high-demand locations.](docs/images/dashboard.webp)](docs/images/dashboard.webp) |
 | Test passing traffic, confirmed parking and sensor outages. | Restrict a lane, then check whether the driver can still select it. |
@@ -89,6 +102,7 @@ Open [localhost:3000](http://localhost:3000). To test the map without WebGL, ope
 | `npm test` | [Simulation rules](tests/simulation.test.ts), [street geometry and walking routes](tests/geometry.test.ts) |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
+| `node tests/board.mjs` | [USB integration](tests/board.mjs) with a mock serial port, signal loss, recovery and unplug |
 | `npm run test:browser` | [Chromium walkthrough](tests/browser.mjs), language persistence, keyboard controls, Canvas fallback and six viewport widths from 360 to 1920 px |
 | `npm run build` then `npm start` | Production build and local server |
 
@@ -119,7 +133,7 @@ Replace the output path with a writable location. The script exports the web geo
 
 ### Data and deployment boundaries
 
-- The browser stores demo state locally. There is no authentication, shared backend, cross-device synchronisation or live sensor feed. Downloaded passes are snapshots of local records.
+- The browser stores demo state locally. There is no authentication, shared backend, cross-device synchronisation or remote sensor feed. Downloaded passes are snapshots of local records.
 - The parking finder supports three languages. Operator tools use English. Optional geolocation is limited to the selected demo area. Speech recognition may use the browser provider’s service.
 - Street layouts and buildings are schematic. The project has no municipal affiliation. A real deployment would require verified parking permissions, surveyed routes and field validation.
 

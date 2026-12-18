@@ -44,13 +44,13 @@ const steps = [
     ".stub",
   ],
   [
-    "/hardware",
+    "/simulator",
     "Detect movement",
     "A vehicle enters. Open-street movement changes the entry count without claiming a bay.",
     ".sensorStats",
   ],
   [
-    "/hardware",
+    "/simulator",
     "Update the junction",
     "A confirmed parked vehicle uses one more space. Drivers see the new count on the LED beacon.",
     ".beacon",

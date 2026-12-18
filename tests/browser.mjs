@@ -104,7 +104,7 @@ try {
   await click("End parking");
   await expect("Session ended");
   console.log("Discovery, filters, pass, download and persistence passed");
-  await go("/hardware");
+  await go("/simulator");
   const beacon = () => p.locator(".beacon strong").innerText();
   const start = await beacon();
   await click("Vehicle entered");
@@ -212,8 +212,8 @@ try {
     "/lane/01",
     "/",
     "/pass",
-    "/hardware",
-    "/hardware",
+    "/simulator",
+    "/simulator",
     "/dashboard",
     "/impact",
   ].entries()) {
@@ -257,7 +257,7 @@ try {
       for (const path of [
         "/lane/01",
         "/pass",
-        "/hardware",
+        "/simulator",
         "/share",
         "/find",
         "/owner",

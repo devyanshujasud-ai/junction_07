@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { LanePage, PassPage } from "@/components/Parking";
 import { Finder } from "@/components/Finder";
+import Board from "@/components/Board";
 import Hardware from "@/components/Hardware";
 import Dashboard from "@/components/Dashboard";
 import About from "@/components/About";
@@ -24,6 +25,8 @@ export default async function Screen({
     case "owner":
       return <Share owner />;
     case "hardware":
+      return <Board />;
+    case "simulator":
       return <Hardware />;
     case "dashboard":
       return <Dashboard />;

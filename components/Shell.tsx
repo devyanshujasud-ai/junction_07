@@ -45,11 +45,7 @@ function Header() {
     ["/pass", t("Parking pass", "पार्किंग पास", "पार्किंग पास"), TicketCheck],
     ["/share", t("Galli-Share", "गली-शेयर", "गल्ली-शेअर"), Store],
     ["/owner", t("Parking owner", "पार्किंग मालिक", "पार्किंग मालक"), House],
-    [
-      "/hardware",
-      t("Hardware simulator", "हार्डवेयर सिम्युलेटर", "हार्डवेअर सिम्युलेटर"),
-      Radio,
-    ],
+    ["/hardware", t("ESP32 parking", "ESP32 पार्किंग", "ESP32 पार्किंग"), Radio],
     [
       "/dashboard",
       t("Municipal operator", "नगर निगम ऑपरेटर", "महापालिका ऑपरेटर"),
@@ -114,7 +110,9 @@ function Header() {
             onClick={() => toggle("demo")}
           >
             <i />
-            {t("Demo mode", "डेमो मोड", "डेमो मोड")}
+            {path === "/hardware"
+              ? "USB"
+              : t("Demo mode", "डेमो मोड", "डेमो मोड")}
           </button>
           {active(s) && (
             <Link
@@ -209,11 +207,17 @@ function Header() {
                 <>
                   {menu === "demo" && (
                     <p>
-                      {t(
-                        "Simulated parking, prices, rules and capacity. No official approvals or live data.",
-                        "पार्किंग, शुल्क, नियम और क्षमता के आँकड़े केवल डेमो के लिए हैं। कोई आधिकारिक स्वीकृति या लाइव डेटा नहीं है।",
-                        "पार्किंग, शुल्क, नियम आणि क्षमता यांची माहिती फक्त डेमोसाठी आहे. अधिकृत मंजुरी किंवा थेट डेटा नाही.",
-                      )}
+                      {path === "/hardware"
+                        ? t(
+                            "Only this tab reads your connected ESP32. Preview and city data are simulated.",
+                            "केवल यह टैब आपके ESP32 से डेटा पढ़ता है। पूर्वावलोकन और शहर के आँकड़े डेमो हैं।",
+                            "फक्त हा टॅब तुमच्या ESP32 वरून माहिती वाचतो. पूर्वावलोकन आणि शहराची माहिती नमुना आहे.",
+                          )
+                        : t(
+                            "Simulated parking, prices, rules and capacity. No official approvals or live data.",
+                            "पार्किंग, शुल्क, नियम और क्षमता के आँकड़े केवल डेमो के लिए हैं। कोई आधिकारिक स्वीकृति या लाइव डेटा नहीं है।",
+                            "पार्किंग, शुल्क, नियम आणि क्षमता यांची माहिती फक्त डेमोसाठी आहे. अधिकृत मंजुरी किंवा थेट डेटा नाही.",
+                          )}
                     </p>
                   )}
                   {menu === "nav" && (
