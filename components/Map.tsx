@@ -356,28 +356,11 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
   // Only repaint the city when geometry changes, not on every simulation tick.
   const traceKey = JSON.stringify(mini ? traces : [...traces, walk]);
 
-  const previous = useRef<View>(null);
   useLayoutEffect(() => {
     if (!view.cx) return;
-    const moving = previous.current && previous.current !== view;
-    previous.current = view;
     const corridors: Point[][] = JSON.parse(traceKey);
-    const render = (full: boolean) =>
-      paint(
-        canvas.current!,
-        city,
-        view,
-        area,
-        s.traffic,
-        transit,
-        full,
-        corridors,
-      );
-    render(!moving);
-    if (moving) {
-      const id = setTimeout(() => render(true), 110);
-      return () => clearTimeout(id);
-    }
+    // Keep the same building geometry and materials throughout camera motion.
+    paint(canvas.current!, city, view, area, s.traffic, transit, true, corridors);
   }, [view, city, area, s.traffic, transit, traceKey]);
   useEffect(() => {
     if (!layers) return;
