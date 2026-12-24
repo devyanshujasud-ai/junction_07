@@ -17,6 +17,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { anchor, walkRoute, parkingLine } from "@/lib/network";
+import { zoomPreview } from "@/lib/zoomPreview";
 import { paint, projection, streets, type View } from "@/lib/city";
 import { useGrid, info, matches } from "@/lib/store";
 import {
@@ -64,6 +65,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
     lane || s.lanes.find((l) => l.area === area && l.id === s.selected);
   const host = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
+    motion = useRef<HTMLCanvasElement>(null),
     controls = useRef<Controls>(null);
   const city = useMemo(() => streets(area), [area]);
   const project = projection(view);
@@ -357,14 +359,22 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
   const traceKey = JSON.stringify(mini ? traces : [...traces, walk]);
 
   const previous = useRef<View>(null);
+  const settled = useRef<View>(null);
+  const wider = useRef<{ image: HTMLCanvasElement; view: View } | null>(null);
+  useLayoutEffect(() => {
+    wider.current = null;
+    settled.current = null;
+  }, [city, area, s.traffic, transit, traceKey]);
   useLayoutEffect(() => {
     if (!view.cx) return;
     const moving = previous.current && previous.current !== view;
     previous.current = view;
+    const base = canvas.current!,
+      overlay = motion.current!;
     const corridors: Point[][] = JSON.parse(traceKey);
     const render = (full: boolean) =>
       paint(
-        canvas.current!,
+        full ? base : overlay,
         city,
         view,
         area,
@@ -373,11 +383,50 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
         full,
         corridors,
       );
-    render(!moving);
-    if (moving) {
-      const id = setTimeout(() => render(true), 110);
-      return () => clearTimeout(id);
+    const from = settled.current;
+    const zooming =
+      from &&
+      from.k !== view.k &&
+      from.cx === view.cx &&
+      from.cy === view.cy &&
+      from.pitch === view.pitch &&
+      from.rot === view.rot &&
+      from.focal === view.focal;
+    const finish = () => {
+      // Keep one wider frame for a reverse zoom, never a stack of canvases.
+      if (
+        zooming &&
+        from.k < view.k &&
+        (!wider.current || wider.current.view.k > from.k)
+      ) {
+        const image = wider.current?.image ?? document.createElement("canvas");
+        image.width = base.width;
+        image.height = base.height;
+        image.getContext("2d")!.drawImage(base, 0, 0);
+        wider.current = { image, view: from };
+      } else if (!zooming || (wider.current && view.k <= wider.current.view.k))
+        wider.current = null;
+      overlay.style.transition = zooming ? "opacity 120ms ease-out" : "none";
+      render(true);
+      settled.current = view;
+      overlay.style.opacity = "0";
+    };
+    if (!moving || !from) {
+      finish();
+      return;
     }
+    const wide = zooming && view.k < from.k ? wider.current : null;
+    if (
+      !zooming ||
+      !zoomPreview(wide?.image ?? base, overlay, wide?.view ?? from, view, () =>
+        render(false),
+      )
+    )
+      render(false);
+    overlay.style.transition = "none";
+    overlay.style.opacity = "1";
+    const id = setTimeout(finish, 110);
+    return () => clearTimeout(id);
   }, [view, city, area, s.traffic, transit, traceKey]);
   useEffect(() => {
     if (!layers) return;
@@ -437,6 +486,11 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
       <canvas
         className="absolute inset-0 size-full pointer-events-none"
         ref={canvas}
+      />
+      <canvas
+        aria-hidden="true"
+        className="absolute inset-0 size-full pointer-events-none"
+        ref={motion}
       />
       {view.cx > 0 && (
         <>
