@@ -27,6 +27,38 @@ function plane(v: View) {
     .translate(-v.x, -v.y);
 }
 
+// Checking only the inverse leaves the far side of the canvas free to
+// cross the perspective horizon. Bound the whole layer before compositing.
+function safePreview(change: DOMMatrix, { width, height, margin }: Frame) {
+  const back = change.inverse();
+  for (const x of [0, width]) {
+    for (const y of [0, height]) {
+      const corner = change.transformPoint({
+        x: x === 0 ? -margin : width + margin,
+        y: y === 0 ? -margin : height + margin,
+      });
+      if (!(
+        corner.w >= 0.5 &&
+        Math.abs(corner.x / corner.w - width / 2) <= width + margin &&
+        Math.abs(corner.y / corner.w - height / 2) <= height + margin
+      ))
+        return false;
+
+      // The cached image must still cover every corner of the viewport.
+      const q = back.transformPoint({ x, y });
+      if (!(
+        q.w > 0 &&
+        q.x / q.w >= -margin &&
+        q.x / q.w <= width + margin &&
+        q.y / q.w >= -margin &&
+        q.y / q.w <= height + margin
+      ))
+        return false;
+    }
+  }
+  return true;
+}
+
 export function createRenderer(
   canvas: HTMLCanvasElement,
   area: Area,
@@ -34,6 +66,7 @@ export function createRenderer(
 ) {
   const host = canvas.parentElement!;
   let displayed: Frame | undefined;
+  let pendingPreview = 0;
   canvas.style.transformOrigin = "0 0";
   function preview(next: View) {
     const frame = displayed;
@@ -43,7 +76,7 @@ export function createRenderer(
       return;
     }
     const inverse = plane(frame.view).inverse();
-    const { width, height, margin } = frame;
+    const { margin } = frame;
     // Limit motion to the rendered border so fast swipes never reveal empty edges.
     let lo = 0,
       hi = 1,
@@ -55,24 +88,7 @@ export function createRenderer(
       for (const key of ["x", "y", "k", "rot", "pitch"] as const)
         camera[key] = frame.view[key] + (next[key] - frame.view[key]) * t;
       const change = plane(camera).multiply(inverse);
-      const back = change.inverse();
-      if (
-        [
-          [0, 0],
-          [width, 0],
-          [0, height],
-          [width, height],
-        ].every(([x, y]) => {
-          const q = back.transformPoint({ x, y });
-          return (
-            q.w > 0 &&
-            q.x / q.w >= -margin &&
-            q.x / q.w <= width + margin &&
-            q.y / q.w >= -margin &&
-            q.y / q.w <= height + margin
-          );
-        })
-      ) {
+      if (safePreview(change, frame)) {
         lo = t;
         cameraToShow = camera;
         transform = new DOMMatrix()
@@ -166,6 +182,8 @@ export function createRenderer(
           canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
           displayed = frame;
           size(frame.margin);
+          cancelAnimationFrame(pendingPreview);
+          pendingPreview = 0;
           preview(view!);
         }
         bitmap.close();
@@ -182,11 +200,17 @@ export function createRenderer(
     },
     move(next: View) {
       view = next;
-      preview(next);
+      // Wheel and pointer events can outpace the screen refresh rate.
+      if (!pendingPreview)
+        pendingPreview = requestAnimationFrame(() => {
+          pendingPreview = 0;
+          if (view && worker) preview(view);
+        });
       schedule();
     },
     dispose() {
       cancelAnimationFrame(scheduled);
+      cancelAnimationFrame(pendingPreview);
       worker?.terminate();
     },
   };
