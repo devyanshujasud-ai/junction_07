@@ -17,7 +17,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { anchor, walkRoute, parkingLine } from "@/lib/network";
-import { paint, projection, streets, type View } from "@/lib/city";
+import { createRenderer } from "@/lib/mapRenderer";
+import { projection, type View } from "@/lib/city";
 import { useGrid, info, matches } from "@/lib/store";
 import {
   centers,
@@ -65,7 +66,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
   const host = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     controls = useRef<Controls>(null);
-  const city = useMemo(() => streets(area), [area]);
+  const renderer = useRef<ReturnType<typeof createRenderer> | null>(null);
   const project = projection(view);
   const destinationPoint = useMemo(
     () => anchor(area, dest.p).point,
@@ -87,7 +88,6 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
     let map: GLMap | undefined,
       initialized = false,
       dead = false,
-      raf = 0,
       animation = 0,
       gl = false;
     const [lng, lat] = centers[area],
@@ -122,7 +122,7 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
     };
     let cam = base();
     const show = () => {
-      if (!dead) setView({ ...cam });
+      if (!dead) renderer.current?.move({ ...cam });
     };
     const getPos = (x: number, y: number): Point => [
       lng + x * lonStep,
@@ -291,14 +291,13 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
           maxZoom: zoom(5),
           maxPitch: 57,
           renderWorldCopies: false,
+          // MapLibre only supplies gestures and a solid white background.
+          // The separate city canvas retains its full device resolution.
+          pixelRatio: 0.125,
           canvasContextAttributes: { antialias: false },
         });
-        map.on("move", () => {
-          cancelAnimationFrame(raf);
-          raf = requestAnimationFrame(sync);
-        });
+        map.on("move", sync);
         map.on("moveend", () => {
-          sync();
           if (Math.max(Math.abs(cam.x), Math.abs(cam.y)) > 790) go({});
         });
         map.on("webglcontextlost", fallback);
@@ -317,7 +316,6 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
       obs.disconnect();
       map?.remove();
       cancelAnimationFrame(animation);
-      cancelAnimationFrame(raf);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
@@ -357,11 +355,16 @@ export default function CityMap({ mini, lane, preview, destination }: Props) {
   const traceKey = JSON.stringify(mini ? traces : [...traces, walk]);
 
   useLayoutEffect(() => {
-    if (!view.cx) return;
-    const corridors: Point[][] = JSON.parse(traceKey);
-    // Keep the same building geometry and materials throughout camera motion.
-    paint(canvas.current!, city, view, area, s.traffic, transit, true, corridors);
-  }, [view, city, area, s.traffic, transit, traceKey]);
+    const active = createRenderer(canvas.current!, area, setView);
+    renderer.current = active;
+    return () => {
+      active.dispose();
+      renderer.current = null;
+    };
+  }, [area]);
+  useLayoutEffect(() => {
+    renderer.current?.configure(s.traffic, transit, JSON.parse(traceKey));
+  }, [area, s.traffic, transit, traceKey]);
   useEffect(() => {
     if (!layers) return;
     const esc = (e: KeyboardEvent) => {

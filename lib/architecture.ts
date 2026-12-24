@@ -10,7 +10,13 @@ export type Parcel = {
   tone: number;
 };
 type Project = (point: Point, z?: number) => Point;
-type Context = CanvasRenderingContext2D;
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Texture = HTMLCanvasElement | OffscreenCanvas;
+function textureCanvas() {
+  return typeof document === "undefined"
+    ? new OffscreenCanvas(1, 1)
+    : document.createElement("canvas");
+}
 const colors: Record<string, [string, string, string]> = {
   plaster: ["#efe9dc", "#a5b3bc", "#deded7"],
   glass: ["#91bfd1", "#4e819c", "#c6dbe0"],
@@ -25,7 +31,7 @@ const colors: Record<string, [string, string, string]> = {
   pool: ["#265368", "#192a41", "#22949c"],
   crown: ["#7fdbff", "#53b0e7", "#4d7183"],
 };
-const atlas = new Map<string, HTMLCanvasElement>();
+const atlas = new Map<string, Texture>();
 // A shared material atlas avoids emitting hundreds of individual faces for the
 // panes, spandrels, railing shadows and mullions on every instance.
 function facade(
@@ -37,10 +43,11 @@ function facade(
   const key = material + shade + variant + (distant ? "-small" : "");
   const cached = atlas.get(key);
   if (cached) return cached;
-  const c = document.createElement("canvas");
+  const c = textureCanvas();
   c.width = 384;
   c.height = 384;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d") as
+    CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
   const glass = material === "glass",
     balcony = material === "balcony";
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
@@ -118,9 +125,10 @@ function facade(
   if (shade) rect(0, 0, 384, 384, "#253f5c55");
   // Prefilter individual window panes before drawing distant facades.
   if (distant) {
-    const small = document.createElement("canvas");
+    const small = textureCanvas();
     small.width = small.height = 96;
-    const context = small.getContext("2d")!;
+    const context = small.getContext("2d") as
+      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
     context.imageSmoothingQuality = "high";
     context.drawImage(c, 0, 0, 96, 96);
     atlas.set(key, small);
@@ -140,7 +148,7 @@ function face(g: Context, points: Point[], color: string) {
 function windows(
   g: Context,
   corners: Point[],
-  texture: HTMLCanvasElement,
+  texture: Texture,
   columns: number,
   rows: number,
 ) {

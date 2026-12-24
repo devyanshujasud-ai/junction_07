@@ -122,7 +122,7 @@ export function projection(v: View) {
 }
 export type City = ReturnType<typeof streets>;
 export function paint(
-  canvas: HTMLCanvasElement,
+  canvas: HTMLCanvasElement | OffscreenCanvas,
   city: City,
   v: View,
   area: Area,
@@ -130,25 +130,25 @@ export function paint(
   transit: boolean,
   detail: boolean,
   protectedPaths: Point[][],
+  w: number,
+  h: number,
+  pixelRatio: number,
+  margin = 0,
 ) {
-  const g = canvas.getContext("2d")!,
-    w = canvas.clientWidth,
-    h = canvas.clientHeight;
-  const res = Math.min(
-    2,
-    Math.max(w * h < 1550000 ? 1.5 : 1, window.devicePixelRatio || 1),
-  );
+  const g = canvas.getContext("2d") as
+    CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+  const res = Math.min(2, Math.max(w * h < 1550000 ? 1.5 : 1, pixelRatio || 1));
   if (
-    canvas.width !== Math.round(w * res) ||
-    canvas.height !== Math.round(h * res)
+    canvas.width !== Math.round((w + 2 * margin) * res) ||
+    canvas.height !== Math.round((h + 2 * margin) * res)
   ) {
-    canvas.width = Math.round(w * res);
-    canvas.height = Math.round(h * res);
+    canvas.width = Math.round((w + 2 * margin) * res);
+    canvas.height = Math.round((h + 2 * margin) * res);
   }
-  g.setTransform(res, 0, 0, res, 0, 0);
+  g.setTransform(res, 0, 0, res, margin * res, margin * res);
   const p = projection(v);
   g.fillStyle = "#ffffff";
-  g.fillRect(0, 0, w, h);
+  g.fillRect(-margin, -margin, w + 2 * margin, h + 2 * margin);
   function path(poly: Point[], closed = false) {
     g.beginPath();
     g.moveTo(...poly[0]);
@@ -166,8 +166,10 @@ export function paint(
     g.lineWidth = size;
     g.stroke();
   }
-  const visible = ([x, y]: Point, m = 180) =>
-    x > -m && x < w + m && y > -m && y < h + m;
+  const visible = ([x, y]: Point, m = 180) => {
+    m += margin;
+    return x > -m && x < w + m && y > -m && y < h + m;
+  };
   const radius = ((w + h) / v.k) * 1.4;
   const near = ([x, y]: Point) =>
     Math.abs(x - v.x) < radius && Math.abs(y - v.y) < radius;
@@ -207,7 +209,7 @@ export function paint(
     );
   }
   g.fillStyle = "#e1e1d9";
-  g.fillRect(0, 0, w, h);
+  g.fillRect(-margin, -margin, w + 2 * margin, h + 2 * margin);
   const trees: Point[] = [];
   if (!detail) {
     for (const r of roads) line(r.path.map(planar), r.size * v.k, "#ffffff");
@@ -275,10 +277,10 @@ export function paint(
       if (!near(b.xy)) return false;
       const [x, y] = p(b.xy);
       return (
-        x > -60 * v.k &&
-        x < w + 60 * v.k &&
-        y > -35 * v.k &&
-        y < h + v.k * (b.height + 64)
+        x > -margin - 60 * v.k &&
+        x < w + margin + 60 * v.k &&
+        y > -margin - 35 * v.k &&
+        y < h + margin + v.k * (b.height + 64)
       );
     })
     .map((b) => ({ b, y: p(b.xy)[1] }))
@@ -485,7 +487,7 @@ export function paint(
   fog.addColorStop(0.7, "#ffffff04");
   fog.addColorStop(1, "#ffffff05");
   g.fillStyle = fog;
-  g.fillRect(0, 0, w, h);
+  g.fillRect(-margin, -margin, w + 2 * margin, h + 2 * margin);
   if (w < 600 && h < 400) return;
   g.textAlign = "center";
   g.lineJoin = "round";

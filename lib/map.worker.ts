@@ -1,0 +1,25 @@
+import { paint, streets, type City } from "./city";
+import type { Frame } from "./mapRenderer";
+
+let city: City;
+const surface = new OffscreenCanvas(1, 1);
+self.onmessage = ({ data }: MessageEvent<Frame>) => {
+  const { area, view, traffic, transit, paths, width, height, ratio } = data;
+  city ??= streets(area);
+  paint(
+    surface,
+    city,
+    view,
+    area,
+    traffic,
+    transit,
+    true,
+    paths,
+    width,
+    height,
+    ratio,
+    data.margin,
+  );
+  const bitmap = surface.transferToImageBitmap();
+  self.postMessage(bitmap, { transfer: [bitmap] });
+};
