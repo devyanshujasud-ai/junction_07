@@ -124,3 +124,58 @@ test("driver checkout and pass expiry transfer unresolved alerts to the operator
     assert.equal(openCase(state().gates[0])?.stage, "operator");
   }
 });
+
+test("ignored driver alert charges the matched pass once and preserves the split after clearance", () => {
+  state().book("01");
+  const id = active(state())!.id;
+  approve();
+  assert.equal(act({ type: "report", gate, bay: 8, sample: false }), "");
+  const opened = state().gates[0].incident!.opened;
+  state().tick(opened + 299999);
+  assert.equal(state().penalties.length, 0);
+  state().tick(opened + 300000);
+  state().tick(opened + 301000);
+  assert.equal(state().penalties.length, 1);
+  const f = state().penalties[0];
+  assert.equal(f.passId, id);
+  assert.deepEqual(
+    [f.operator, f.resident, f.operator + f.resident],
+    [400, 100, 500],
+  );
+  assert.equal(openCase(state().gates[0])?.stage, "driver");
+  assert.equal(act({ type: "move", gate, bay: 10 }), "");
+  assert.equal(act({ type: "verify", gate }), "");
+  state().end();
+  assert.equal(state().penalties.length, 1);
+  assert.equal(state().penalties[0].passId, id);
+});
+test("timely relocation, unmatched vehicles, and cancelled alerts cannot generate penalties", () => {
+  for (const reason of ["moved", "unknown", "closed", "checkout"]) {
+    state().reset();
+    if (reason === "checkout") state().book("01");
+    approve();
+    act({ type: "report", gate, bay: 8, sample: reason !== "unknown" });
+    if (reason === "moved")
+      assert.equal(act({ type: "move", gate, bay: 10 }), "");
+    if (reason === "closed") assert.equal(act({ type: "verify", gate }), "");
+    if (reason === "checkout") state().end();
+    state().tick(state().now + 400000);
+    assert.equal(state().penalties.length, 0, reason);
+  }
+});
+test("timer skip isolates the sample pass and cannot charge twice or change other clocks", () => {
+  state().book("02");
+  approve();
+  act({ type: "report", gate, bay: 8, sample: true });
+  const id = state().gates[0].incident!.penaltyId!;
+  const now = state().now;
+  assert(act({ type: "skip", gate, id: "other" }));
+  assert.equal(act({ type: "skip", gate, id }), "");
+  act({ type: "skip", gate, id });
+  assert.equal(state().now, now);
+  state().tick(now + 400000);
+  assert.equal(state().penalties.length, 1);
+  assert.equal(state().penalties[0].passId, "DEMO-" + id);
+  state().reset();
+  assert.deepEqual(state().penalties, []);
+});

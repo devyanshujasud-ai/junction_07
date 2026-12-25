@@ -1,0 +1,274 @@
+.gpTimer,
+.gpReceipt {
+  border: 1px solid #e0e5ea;
+  border-radius: 14px;
+  padding: 15px;
+  background: #f8fafc;
+  color: #1a344c;
+  font-size: 13px;
+}
+.gpTimer > div,
+.gpTimer button,
+.gpCharge,
+.gpCredit,
+.gpReceipt a,
+.gpPass,
+.gpItem,
+.gpSteps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gpTimer strong,
+.gpCredit b,
+.gpCharge strong,
+.gpItem b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.gpTimer strong {
+  font-size: 20px;
+  color: #8c3e0b;
+}
+.gpTimer progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  accent-color: #c65d1b;
+  margin: 8px 0;
+}
+.gpTimer p,
+.gpLedger p {
+  font-size: 13px;
+}
+.gpTimer button,
+.gpReceipt a {
+  width: 100%;
+  min-height: 38px;
+  justify-content: center;
+  color: #155479;
+  font-weight: 650;
+  background: white;
+  border: 1px solid #cddbe4;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.gpTimer button:hover,
+.gpReceipt a:hover {
+  background: #edf5fc;
+}
+.gpReceipt {
+  background: white;
+  box-shadow: 0 3px 12px #18324c08;
+}
+.gpCharge {
+  font-weight: 650;
+  color: #943222;
+}
+.gpCharge strong {
+  font-size: 24px;
+}
+.gpMeter {
+  height: 9px;
+  border-radius: 6px;
+  background: #078473;
+  overflow: hidden;
+  margin: 12px 0 16px;
+}
+.gpMeter i {
+  display: block;
+  background: #254f79;
+  height: 100%;
+  animation: gpSlide 0.6s ease both;
+  transform-origin: left;
+}
+@keyframes gpSlide {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gpMeter i {
+    animation: none;
+  }
+}
+.gpCredit {
+  color: #22496d;
+  margin-top: 9px;
+}
+.gpCredit + .gpCredit,
+.gpLedger strong,
+.gpItem b {
+  color: #006758;
+}
+.gpCredit b {
+  font-size: 16px;
+}
+.gpReceipt small,
+.gpItem small {
+  display: block;
+  margin-top: 8px;
+}
+.gpLedger,
+.gpPass {
+  padding: var(--gs-space, 20px);
+  margin-top: 18px;
+}
+.gpLedger strong {
+  font-size: 23px;
+}
+.gpItem,
+.gpPass {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.gpItem {
+  border-top: 1px solid #dae3ea;
+  padding-top: 12px;
+  margin-top: 12px;
+  column-gap: 24px;
+}
+.gpItem a {
+  color: #135684;
+  text-decoration: underline;
+}
+.gpPass {
+  margin-top: 0;
+}
+.gpPass strong {
+  display: block;
+  color: #103651;
+  font-size: 26px;
+}
+.gpPass > div + div {
+  text-align: right;
+}
+.gpSteps {
+  margin: 24px 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: stretch;
+}
+.gpSteps span {
+  border-top: 4px solid #ccd6e1;
+  padding: 10px 0 0;
+  font-size: 13px;
+  color: #516980;
+  font-weight: 600;
+}
+.gpSteps .passed {
+  border-color: #008674;
+  color: #00685c;
+}
+.gs .gpTry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8b3b0b;
+  font-weight: 650;
+  font-size: 13px;
+  border: 1px solid #f3cfaa;
+  background: #fff4e6;
+  padding: 8px 13px;
+  border-radius: 10px;
+}
+.gs .gpTry:hover {
+  background: #ffe6c9;
+}
+.gpDemo .gsSlot {
+  cursor: default;
+}
+@media (max-width: 540px) {
+  .gpSteps {
+    margin: 15px 0;
+    gap: 5px;
+  }
+  .gpSteps span {
+    font-size: 11px;
+  }
+  .gpPass > div + div {
+    text-align: left;
+  }
+  .gpDemo .gsHeading h1 {
+    font-size: 23px;
+  }
+  .gpDemo .gsPanel {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gpMovedCar {
+    animation: gpMove 0.95s ease-in-out both;
+  }
+  @keyframes gpMove {
+    from {
+      transform: translateX(-5.6px);
+    }
+    35% {
+      transform: translate(-4px, 1.3px) rotate(14deg);
+    }
+    68% {
+      transform: translate(-1.6px, 1.3px) rotate(-14deg);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+@media (max-width: 700px) {
+  .gpDemo .gsLeft {
+    display: contents;
+  }
+  .gpDemo .gsPlan {
+    order: 1;
+  }
+  .gpDemo .gsPanel {
+    order: 2;
+  }
+  .gpDemo .gpPass {
+    order: 3;
+  }
+  .gpDemo .gsTitle > span,
+  .gpDemo .gsTitle .gsKicker,
+  .gpDemo .gsPlanHead .gsKicker,
+  .gpDemo .gsLegend {
+    display: none;
+  }
+  .gpDemo .gsHeading .gsText {
+    font-size: 12px;
+  }
+  .gpDemo .gsHeading h1 {
+    font-size: 20px;
+  }
+  .gpDemo .gsPlanHead {
+    padding: 7px 14px;
+  }
+  .gpDemo .gsScroll svg {
+    width: max(100%, 485px) !important;
+  }
+  .gpDemo .gsPanel h2 {
+    font-size: 18px;
+  }
+  .gpDemo .gpTimer,
+  .gpDemo .gpReceipt {
+    padding: 10px 12px;
+  }
+  .gpDemo .gpSteps {
+    margin: 10px 0 14px;
+  }
+  .gpDemo .gsPanel p {
+    font-size: 13px;
+  }
+  .gpDemo .gpMeter {
+    margin: 6px 0 9px;
+  }
+  .gpDemo .gpCredit {
+    margin-top: 5px;
+  }
+  .gpDemo .gsTest {
+    min-height: 32px;
+  }
+}

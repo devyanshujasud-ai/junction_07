@@ -34,6 +34,7 @@ import {
   type Gate,
   type GateAction,
 } from "@/lib/gates";
+import { GateLedger, PenaltyDemo, Split, Warning } from "./GatePenalty";
 import GatePlan from "./GatePlan";
 import "./gates.css";
 
@@ -64,6 +65,7 @@ function status(g: Gate) {
 
 export default function GateShield() {
   const query = useSearchParams();
+  if (query.get("demo") === "penalty") return <PenaltyDemo />;
   return <Workspace key={query.toString()} query={query} />;
 }
 function Workspace({ query }: { query: ReturnType<typeof useSearchParams> }) {
@@ -97,6 +99,7 @@ function Workspace({ query }: { query: ReturnType<typeof useSearchParams> }) {
   const record = records.find((g) => g.slot === draft.slot);
   const gate = record ?? draft;
   const issue = openCase(gate);
+  const receipt = s.penalties.find((f) => f.id === gate.incident?.penaltyId);
   const pass = active(s);
   const own = pass?.lane === lane.id ? pass.bay : undefined;
   const i = info(s, lane);
@@ -331,6 +334,9 @@ function Workspace({ query }: { query: ReturnType<typeof useSearchParams> }) {
             );
           })}
         </div>
+        <Link className="gpTry" href="/gates?demo=penalty">
+          ₹500 penalty demo <ArrowRight size={15} />
+        </Link>
         <small>Demo roles &amp; alerts work in this browser only.</small>
       </div>
 
@@ -576,6 +582,25 @@ function Workspace({ query }: { query: ReturnType<typeof useSearchParams> }) {
                   </span>
                 </div>
               )}
+              {receipt ? (
+                <Split receipt={receipt} link />
+              ) : request && issue.penaltyId && driverKnown ? (
+                <Warning
+                  alert={issue}
+                  now={s.now}
+                  skip={
+                    driverView
+                      ? () =>
+                          act(
+                            { type: "skip", gate, id: issue.penaltyId! },
+                            "Deadline skipped for this alert only. The gate still needs clearing.",
+                          )
+                      : undefined
+                  }
+                />
+              ) : issue?.stage === "moved" && issue.penaltyId ? (
+                <div className="gsNote">Moved in time · No fine</div>
+              ) : null}
               {role === "Operator" && (
                 <>
                   {!gate.verified ? (
@@ -821,6 +846,7 @@ function Workspace({ query }: { query: ReturnType<typeof useSearchParams> }) {
           )}
         </section>
       </div>
+      <GateLedger gate={gate} role={role} />
       <section className="gsCard gsRecords">
         <div className="gsRow">
           <h2>

@@ -43,6 +43,19 @@ async function approve() {
   await see("Unblock my gate");
 }
 try {
+  await go("/gates?demo=penalty");
+  await click("Notify driver");
+  await click("Simulate ignored alert · Skip timer");
+  await see("Total ₹500");
+  await see("+₹400");
+  await see("+₹100");
+  await click("Move car to A06");
+  await see("Gate clear · Fine retained");
+  await click("Replay demo");
+  await click("Notify driver");
+  await click("Move car to A06");
+  await see("Gate clear · No fine");
+  await see("Total ₹0");
   await go("/about");
   await click("Menu");
   await page.getByRole("link", { name: "GateShield", exact: true }).click();
@@ -95,10 +108,22 @@ try {
   await go("/pass");
   await page.getByRole("link", { name: "Gate blocked · Review alert" }).click();
   await see("Nearest available bay");
+  await click("Simulate ignored alert · Skip timer");
+  await see("Fine added to pass");
+  await page.getByRole("link", { name: /View pass GG-/ }).click();
+  await see("Parking ₹0 + GateShield fines ₹500");
+  await page.reload();
+  await see("+₹400");
+  await see("+₹100");
+  await page.getByRole("link", { name: "Gate blocked · Review alert" }).click();
   await page.getByRole("button", { name: /I moved to / }).click();
   await click("Return to resident");
   await verify();
+  await see("Resident credits · G-A06");
+  await click("Operator");
+  await see("Municipal credits · All lanes");
   await go("/pass");
+  await see("Est. total");
   await page.getByRole("link", { name: /GateShield · Bay/ }).waitFor();
   assert.equal(await page.getByText("GateShield · Bay A06").count(), 0);
   assert.deepEqual(errors, []);

@@ -10,6 +10,7 @@ export const cars = {
   SUV: { width: 2, front: 3.85, rear: 1.05, radius: 5.6 },
 };
 export type Incident = {
+  penaltyId?: string;
   bay: number;
   opened: number;
   match: string | null; // local pass ID, "sample", or an unknown vehicle
@@ -200,6 +201,7 @@ export function dimensionsError(g: Gate) {
 }
 
 export type GateAction =
+  | { type: "skip"; gate: Gate; id: string }
   | { type: "submit"; gate: Gate }
   | { type: "approve" | "remove" | "verify" | "escalate"; gate: Gate }
   | { type: "report"; gate: Gate; bay: number; sample: boolean }

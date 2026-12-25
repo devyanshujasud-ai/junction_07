@@ -152,7 +152,7 @@ type PlanProps = {
   gates: Gate[];
   zones: Map<number, Reason>;
   occupied: Set<number>;
-  onSelect: (n: number) => void;
+  onSelect?: (n: number) => void;
   blocked?: number;
   target?: number;
   own?: number;
@@ -311,13 +311,23 @@ export default function GatePlan({
               />
               {occupied.has(n) && !zones.has(n) && (
                 <g transform={`translate(${center(n)} 1)`}>
-                  <Car
-                    color={
-                      n === own
-                        ? "#7de9ff"
-                        : ["#fffaf0", "#91b3d2", "#9baac0", "#e4e8f1"][n % 4]
+                  <g
+                    className={
+                      !onSelect && n === target ? "gpMovedCar" : undefined
                     }
-                  />
+                  >
+                    <Car
+                      color={
+                        !onSelect && n === target
+                          ? "#ff5650"
+                          : n === own
+                            ? "#7de9ff"
+                            : ["#fffaf0", "#91b3d2", "#9baac0", "#e4e8f1"][
+                                n % 4
+                              ]
+                      }
+                    />
+                  </g>
                 </g>
               )}
             </g>
@@ -374,15 +384,15 @@ export default function GatePlan({
               <g
                 key={n}
                 aria-label={"Bay " + bayName(n)}
-                role="button"
-                tabIndex={0}
-                aria-pressed={selected}
+                role={onSelect ? "button" : "img"}
+                tabIndex={onSelect ? 0 : undefined}
+                aria-pressed={onSelect ? selected : undefined}
                 className="gsSlot"
-                onClick={() => onSelect(n)}
+                onClick={() => onSelect?.(n)}
                 onKeyDown={(e) => {
                   if (e.key === " " || e.key === "Enter") {
                     e.preventDefault();
-                    onSelect(n);
+                    onSelect?.(n);
                   }
                 }}
               >

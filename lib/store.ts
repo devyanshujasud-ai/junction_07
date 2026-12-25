@@ -11,6 +11,7 @@ import {
   type GateAction,
   type Incident,
 } from "./gates";
+import { postDue, type Penalty } from "./penalties";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
@@ -48,6 +49,7 @@ export type Data = {
   lanes: ParkingLane[];
   passes: ParkingPass[];
   gates: Gate[];
+  penalties: Penalty[];
   reports: CommunityReport[];
   events: SensorEvent[];
   now: number;
@@ -67,6 +69,7 @@ function initial(now: number): Data {
     lanes,
     passes: [],
     gates: [],
+    penalties: [],
     reports: lanes
       .filter((l) => l.status === "Open" && !l.listing)
       .map((l, i) => ({
@@ -299,6 +302,7 @@ export const useGrid = create<State>()(
         set({
           now,
           lanes,
+          penalties: postDue(s, now),
           gates: escalateUnmatched(s.gates, active({ ...s, now })?.id),
           passes: s.passes.map((p) =>
             !p.ended && now >= p.end ? { ...p, ended: p.end } : p,
@@ -378,7 +382,8 @@ export const useGrid = create<State>()(
         if (action.type === "approve")
           return dimensionsError(g) || save({ verified: true });
         if (!g.verified) return "Operator verification is required.";
-        const pass = active(s);
+        const now = Math.max(s.now, Date.now());
+        const pass = active({ ...s, now });
         if (action.type === "report") {
           if (incident) return "An access request is already open.";
           const zone = exclusions(g, l.capacity).get(action.bay);
@@ -395,13 +400,26 @@ export const useGrid = create<State>()(
           return save({
             incident: {
               bay: action.bay,
-              opened: s.now,
+              opened: now,
+              penaltyId: match ? cryptoRandom() : undefined,
               match,
               stage: match ? "driver" : "operator",
             },
           });
         }
         if (!incident) return "No active obstruction.";
+        if (action.type === "skip") {
+          if (!action.id || incident.penaltyId !== action.id)
+            return "Alert changed. Check the current gate.";
+          const penalties = postDue(s, now, action.id);
+          if (!penalties.some((f) => f.id === action.id))
+            return "This alert needs operator review.";
+          set({ penalties });
+          return "";
+        }
+        // Catch up on deadlines even when the tab was suspended between ticks.
+        const penalties = postDue(s, now);
+        if (penalties !== s.penalties) set({ penalties });
         if (
           action.type === "verify" &&
           incident.match === pass?.id &&
@@ -410,7 +428,7 @@ export const useGrid = create<State>()(
           return "Move or end the active pass before confirming access.";
         if (action.type === "verify")
           return save({
-            incident: { ...incident, stage: "cleared", closed: s.now },
+            incident: { ...incident, stage: "cleared", closed: now },
           });
         if (action.type === "escalate")
           return save({ incident: { ...incident, stage: "operator" } });
@@ -470,6 +488,7 @@ export const useGrid = create<State>()(
       },
       end: () =>
         set((s) => ({
+          penalties: postDue(s, Math.max(s.now, Date.now())),
           gates: escalateUnmatched(s.gates),
           passes: s.passes.map((p) => (!p.ended ? { ...p, ended: s.now } : p)),
         })),

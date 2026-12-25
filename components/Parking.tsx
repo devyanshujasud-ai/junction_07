@@ -1,7 +1,9 @@
 "use client";
 import { useState, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { amount } from "@/lib/penalties";
+import { Split, Warning } from "./GatePenalty";
+import { useRouter, useSearchParams } from "next/navigation";
 import { QRCodeCanvas } from "qrcode.react";
 import {
   TriangleAlert,
@@ -326,7 +328,35 @@ export function PassPage() {
     qr = useRef<HTMLCanvasElement>(null),
     [msg, set] = useState(""),
     t = useT();
-  const id = new URLSearchParams(window.location.search).get("id");
+  const id = useSearchParams().get("id");
+  const sample = id?.startsWith("DEMO-")
+    ? s.penalties.find((f) => f.passId === id)
+    : undefined;
+  if (sample)
+    return (
+      <main className="page">
+        <article className="ticket">
+          <span className="eyebrow">GateShield · Sample parking pass</span>
+          <h1>{s.lanes.find((l) => l.id === sample.lane)?.name}</h1>
+          <p>
+            {sample.passId} · Reported bay {bayName(sample.bay)}
+          </p>
+          <div className="my-5">
+            <Split receipt={sample} />
+          </div>
+          <div className="row mb-5">
+            <b>Pass total · Fine only</b>
+            <strong>₹{amount(sample)}</strong>
+          </div>
+          <Link
+            className="btn"
+            href={"/gates?lane=" + sample.lane + "&slot=" + sample.slot}
+          >
+            Back to GateShield
+          </Link>
+        </article>
+      </main>
+    );
   const p = id ? s.passes.find((q) => q.id === id) : s.passes[0];
   if (!p)
     return (
@@ -360,10 +390,22 @@ export function PassPage() {
       : "Ended";
   const time = Math.max(0, Math.ceil((expiry - s.now) / 1000));
   const fee = p.fee * Math.ceil((p.end - p.start) / 3600000);
+  const penalties = s.penalties.filter((f) => f.passId === p.id);
+  const fines = penalties.reduce((sum, f) => sum + amount(f), 0);
+  const alert = alertGate?.incident;
   const lines = [
     p.name,
     p.id + " · " + status + " · " + p.vehicle,
     clock(p.start) + " – " + clock(expiry) + " IST · ₹" + fee,
+    ...(fines
+      ? [
+          "GateShield fines ₹" + fines + " · Total ₹" + (fee + fines),
+          "Operator ₹" +
+            penalties.reduce((sum, f) => sum + f.operator, 0) +
+            " · Residents ₹" +
+            penalties.reduce((sum, f) => sum + f.resident, 0),
+        ]
+      : []),
     "Demo only. No parking authorization or towing protection.",
   ];
   return (
@@ -400,7 +442,7 @@ export function PassPage() {
           {[
             ["Check-in", clock(p.start)],
             [valid ? "Expires" : "Ended", clock(expiry)],
-            ["Est. fee", "₹" + fee],
+            [fines ? "Est. total" : "Est. fee", "₹" + (fee + fines)],
           ].map(([k, v]) => (
             <div className="stack gap-1" key={k}>
               <small>{k}</small>
@@ -408,6 +450,23 @@ export function PassPage() {
             </div>
           ))}
         </div>
+        {valid &&
+          alert?.penaltyId &&
+          !penalties.some((f) => f.id === alert.penaltyId) && (
+            <div className="mb-4">
+              <Warning alert={alert} now={s.now} />
+            </div>
+          )}
+        {fines > 0 && (
+          <div className="stack mb-4">
+            <p>
+              Parking ₹{fee} + GateShield fines ₹{fines}
+            </p>
+            {penalties.map((f) => (
+              <Split receipt={f} key={f.id} />
+            ))}
+          </div>
+        )}
         <div className="stub">
           <QRCodeCanvas
             ref={qr}
