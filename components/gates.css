@@ -1,0 +1,470 @@
+.gs {
+  --gs-teal: #006c60;
+  --gs-line: #d7e0e8;
+  --gs-space: clamp(15px, 2vw, 24px);
+  max-width: 1320px;
+  color: #132f47;
+}
+.gs .gsRow,
+.gsTitle,
+.gsLane,
+.gsRoles,
+.gsRoles button,
+.gsPrimary,
+.gsText,
+.gsTest,
+.gsLegend,
+.gsLegend span,
+.gsImpact p,
+.gsNote,
+.gsWarning,
+.gsDestination strong,
+.gsFoot,
+.gs .gsCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gs .gsRow {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.gsTitle {
+  gap: 14px;
+}
+.gsTitle > span {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  background: #ddf4ed;
+  color: var(--gs-teal);
+  display: grid;
+  place-items: center;
+  border: 1px solid #b8e2d6;
+}
+.gs h1 {
+  margin: 2px 0 0;
+  font-size: 32px;
+  letter-spacing: -1.45px;
+}
+.gsKicker {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-size: 10.5px;
+  color: #547086;
+}
+.gsLane {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--gs-line);
+  padding: 0 12px;
+  max-width: 100%;
+}
+.gsLane svg {
+  color: var(--gs-teal);
+}
+.gsLane select {
+  min-width: 0;
+  max-width: 100%;
+  height: 45px;
+  font-weight: 610;
+  font-size: 14px;
+}
+.gs .gsBar {
+  margin: 23px 0 18px;
+}
+.gsRoles {
+  background: #e4eaf0;
+  border-radius: 13px;
+  gap: 2px;
+  padding: 4px;
+}
+.gsRoles button {
+  font-weight: 620;
+  font-size: 13px;
+  min-height: 38px;
+  padding: 0 17px;
+  color: #465c73;
+  border-radius: 10px;
+  justify-content: center;
+}
+.gsRoles button[aria-pressed="true"] {
+  color: white;
+  background: #153754;
+  box-shadow: 0 2px 6px #17314a26;
+}
+.gsRoles button b {
+  background: #ffdeaf;
+  color: #723509;
+  border-radius: 12px;
+  min-width: 18px;
+  font-size: 11px;
+}
+.gsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(345px, 32%);
+  gap: 20px;
+  align-items: start;
+}
+.gsLeft {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+.gsCard {
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--gs-line);
+  box-shadow: 0 4px 16px #132f4706;
+  min-width: 0;
+}
+.gsPlan {
+  overflow: hidden;
+}
+.gsPlanHead {
+  padding: 18px var(--gs-space);
+}
+.gs h2 {
+  font-size: 21px;
+  letter-spacing: -0.65px;
+}
+.gsPlanHead h2 span,
+.gsBadge {
+  display: inline-block;
+  font-size: 11px;
+  vertical-align: middle;
+  letter-spacing: 0;
+  font-weight: 650;
+  background: #e2f5ef;
+  color: #006655;
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+.gsAmber {
+  background: #fff1db;
+  color: #905104;
+}
+.gsTest,
+.gsPrimary,
+.gsText {
+  justify-content: center;
+  font-weight: 640;
+  font-size: 13px;
+  min-height: 40px;
+  line-height: 1.3;
+}
+.gsTest {
+  border: 1px solid #b3d8d2;
+  border-radius: 10px;
+  background: #f1fbf8;
+  color: var(--gs-teal);
+  padding: 0 14px;
+}
+.gsPrimary {
+  background: #006f62;
+  color: white;
+  padding: 12px 15px;
+  min-height: 46px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+.gsPrimary:hover:not(:disabled) {
+  background: #005346;
+}
+.gsText {
+  color: #165781;
+  min-height: 30px;
+}
+.gsText:hover {
+  text-decoration: underline;
+}
+.gsTest:hover {
+  background: #ddf4ed;
+}
+.gsScroll {
+  overflow-x: auto;
+  background: #e5ebdc;
+  scrollbar-width: thin;
+}
+.gsScroll svg {
+  display: block;
+  max-width: none;
+  margin: auto;
+  touch-action: pan-x pan-y;
+}
+.gsSlot {
+  cursor: pointer;
+}
+.gsSlot:focus-visible rect:first-child,
+.gsSlot:hover rect:first-child {
+  fill: #ffffff30;
+  stroke: #184455;
+  stroke-width: 0.13;
+}
+.gsLegend {
+  padding: 16px var(--gs-space);
+  gap: 9px 18px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 550;
+  color: #465c73;
+}
+.gsLegend span {
+  gap: 6px;
+}
+.gsLegend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.gsImpact {
+  padding: 20px var(--gs-space);
+}
+.gsNumbers {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+}
+.gsNumbers > div + div {
+  border-left: 1px solid var(--gs-line);
+  padding-left: clamp(10px, 2vw, 30px);
+}
+.gsNumbers span {
+  color: #486078;
+  font-size: 13px;
+  font-weight: 520;
+}
+.gsNumbers strong {
+  display: block;
+  font-size: 27px;
+  letter-spacing: -1px;
+  line-height: 1.25;
+}
+.gsNumbers small {
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.gsNumbers > div:last-child strong {
+  color: var(--gs-teal);
+}
+.gsImpact p {
+  align-items: flex-start;
+  font-size: 13px;
+  border-top: 1px solid #e5ebf0;
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.gsImpact svg {
+  color: var(--gs-teal);
+  margin-top: 2px;
+}
+.gsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: var(--gs-space);
+}
+.gsPanel p,
+.gsRecords p {
+  font-size: 14px;
+  line-height: 1.52;
+}
+.gsPanel h2 + p {
+  margin-top: -8px;
+}
+.gsPanel label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  color: #405871;
+  font-size: 13px;
+  min-width: 0;
+}
+.gsPanel input:not([type="checkbox"]),
+.gsPanel select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #bdcbd7;
+  border-radius: 10px;
+  height: 43px;
+  padding: 0 10px;
+  background: white;
+  color: #1a324a;
+  font-weight: 510;
+  font-size: 14px;
+}
+.gsPanel input:disabled {
+  background: #f4f7fa;
+}
+.gsPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+.gsPanel .gsCheck {
+  grid-template-columns: auto 1fr;
+  cursor: pointer;
+}
+.gsWarning,
+.gsNote,
+.gsConfirm,
+.gsDestination {
+  background: #ecf8f4;
+  color: #005f51;
+  border-radius: 11px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.gsWarning,
+.gs p.gsWarning {
+  color: #8b400d;
+  background: #fff1df;
+}
+.gsConfirm {
+  background: #f1f6fa;
+}
+.gsConfirm p {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.gsDestination strong {
+  font-size: 24px;
+  gap: 16px;
+}
+.gsChips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.gsChips span {
+  font-size: 12px;
+  font-weight: 610;
+  border-radius: 7px;
+  padding: 5px 8px;
+  background: #fff3d8;
+  color: #844600;
+}
+.gsChips span.gsRed {
+  background: #ffebee;
+  color: #962236;
+}
+.gsRecords {
+  margin-top: 20px;
+  padding: 18px var(--gs-space);
+}
+.gsRecords h2 {
+  font-size: 17px;
+}
+.gsRecords p {
+  margin-top: 8px;
+}
+.gsRecords > button {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 0;
+  border-top: 1px solid var(--gs-line);
+}
+.gsRecords > button:first-of-type {
+  margin-top: 10px;
+}
+.gsRecords > button:hover {
+  background: #f3f8fc;
+}
+.gsRecords > button strong {
+  color: #006f62;
+  font-size: 13px;
+}
+.gsFoot {
+  margin: 20px auto 0;
+  color: #496078;
+  font-size: 12px;
+  align-items: flex-start;
+}
+@media (max-width: 960px) {
+  .gsGrid {
+    grid-template-columns: 1fr;
+  }
+  .gs .gsBar {
+    margin: 16px 0;
+  }
+  .gs .gsLane {
+    width: 100%;
+    margin-top: 6px;
+  }
+  .gsLane select {
+    flex: 1;
+  }
+  .gsLeft {
+    gap: 12px;
+  }
+  .gsGrid {
+    gap: 12px;
+  }
+  .gsImpact {
+    padding: 14px 16px;
+  }
+  .gsRoles {
+    width: 100%;
+  }
+  .gsRoles button {
+    padding: 0 3px;
+    flex: 1;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (max-width: 540px) {
+  .gsRoles button svg,
+  .gsNumbers small {
+    display: none;
+  }
+  .gs h1 {
+    font-size: 26px;
+  }
+  .gsPlanHead {
+    padding: 12px 14px;
+  }
+  .gsPlanHead h2 {
+    font-size: 17px;
+  }
+  .gsLegend {
+    gap: 7px 12px;
+    font-size: 11px;
+    padding: 12px;
+  }
+  .gsNumbers span {
+    font-size: 11px;
+  }
+  .gsNumbers strong {
+    font-size: 22px;
+  }
+  .gsImpact p {
+    font-size: 12px;
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+  .gsRecords > button {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+  }
+  .gsRecords > button span {
+    grid-row: 2;
+    grid-column: 2/4;
+    font-size: 12px;
+  }
+  .gsRecords > button svg:last-child {
+    display: none;
+  }
+  .gsTest {
+    padding: 0 10px;
+  }
+  .gsPanel input:not([type="checkbox"]),
+  .gsPanel select {
+    font-size: 16px;
+  }
+}

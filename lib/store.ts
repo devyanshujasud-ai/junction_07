@@ -1,4 +1,16 @@
 "use client";
+import {
+  availableBays,
+  dimensionsError,
+  escalateUnmatched,
+  exclusions,
+  inventory,
+  openCase,
+  supportsGates,
+  type Gate,
+  type GateAction,
+  type Incident,
+} from "./gates";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import {
@@ -35,6 +47,7 @@ export type Action =
 export type Data = {
   lanes: ParkingLane[];
   passes: ParkingPass[];
+  gates: Gate[];
   reports: CommunityReport[];
   events: SensorEvent[];
   now: number;
@@ -53,6 +66,7 @@ function initial(now: number): Data {
   return {
     lanes,
     passes: [],
+    gates: [],
     reports: lanes
       .filter((l) => l.status === "Open" && !l.listing)
       .map((l, i) => ({
@@ -120,7 +134,16 @@ export function info(s: Data, l: ParkingLane) {
     (r) => r.type === "Lane full" || r.type === "Space available",
   );
   const count = full?.type === "Lane full" ? l.capacity : occupied;
-  const free = status === "Open" ? l.capacity - count : 0;
+  const layout = s.gates.some((g) => g.lane === l.id && g.verified)
+    ? inventory(l, s.gates, active(s), count)
+    : undefined;
+  const available = layout
+    ? Math.max(
+        0,
+        l.capacity - new Set([...layout.zones.keys(), ...layout.occupied]).size,
+      )
+    : l.capacity - count;
+  const free = status === "Open" ? available : 0;
   const d = distance(l.p, l.area === s.dest.area ? s.dest.p : [0, 0], l.area);
   const source = l.sensor
     ? "Sensor"
@@ -151,6 +174,7 @@ export function info(s: Data, l: ParkingLane) {
     10 * (1 - l.demand / 100);
   return {
     reason,
+    layout,
     status,
     free,
     count,
@@ -167,6 +191,21 @@ export function info(s: Data, l: ParkingLane) {
     checkins,
     conflict,
     age,
+  };
+}
+export function laneBays(
+  s: Data,
+  l: ParkingLane,
+  origin = 0,
+  road = s.gates.find((g) => g.lane === l.id)?.road ?? 7.5,
+) {
+  const i = info(s, l);
+  const layout = i.layout ?? inventory(l, s.gates, active(s), i.count);
+  return {
+    ...layout,
+    available: i.free
+      ? availableBays(l.capacity, layout.zones, layout.occupied, origin, road)
+      : [],
   };
 }
 export function matches(s: Data, l: ParkingLane) {
@@ -236,6 +275,7 @@ type State = Data & {
   tick: (now: number) => void;
   update: (id: string, x: Partial<ParkingLane>) => void;
   report: (id: string, type: CommunityReport["type"]) => string;
+  gateAction: (action: GateAction) => string;
   book: (id: string, hours?: number) => string;
   end: () => void;
   extend: () => boolean;
@@ -259,6 +299,7 @@ export const useGrid = create<State>()(
         set({
           now,
           lanes,
+          gates: escalateUnmatched(s.gates, active({ ...s, now })?.id),
           passes: s.passes.map((p) =>
             !p.ended && now >= p.end ? { ...p, ended: p.end } : p,
           ),
@@ -293,6 +334,111 @@ export const useGrid = create<State>()(
         set({ reports });
         return "";
       },
+      gateAction: (action) => {
+        const s = get(),
+          { lane, slot } = action.gate;
+        const l = s.lanes.find((l) => l.id === lane);
+        if (
+          !l ||
+          !supportsGates(l) ||
+          !Number.isInteger(slot) ||
+          slot < 0 ||
+          slot >= l.capacity
+        )
+          return "Select a public car bay.";
+        const gates = s.gates.filter((g) => g.lane === lane);
+        const g = gates.find((g) => g.slot === slot);
+        if (action.type === "submit") {
+          if (g) return "There is already a gate at this position.";
+          const error = dimensionsError(action.gate);
+          if (error) return error;
+          if (gates.length && gates[0].road !== action.gate.road)
+            return "Check the street width for this lane.";
+          set({
+            gates: [
+              ...s.gates,
+              { ...action.gate, verified: false, incident: undefined },
+            ],
+          });
+          return "";
+        }
+        if (!g) return "Select a registered gate.";
+        const incident = openCase(g);
+        const save = (change: Partial<Gate>) => {
+          set({
+            gates: s.gates.map((q) => (q === g ? { ...g, ...change } : q)),
+          });
+          return "";
+        };
+        if (action.type === "remove") {
+          if (incident) return "Verify clearance before removing this gate.";
+          set({ gates: s.gates.filter((q) => q !== g) });
+          return "";
+        }
+        if (action.type === "approve")
+          return dimensionsError(g) || save({ verified: true });
+        if (!g.verified) return "Operator verification is required.";
+        const pass = active(s);
+        if (action.type === "report") {
+          if (incident) return "An access request is already open.";
+          const zone = exclusions(g, l.capacity).get(action.bay);
+          if (!zone || zone === "Emergency")
+            return "Choose a bay on this gate’s exit path.";
+          if (gates.some((q) => openCase(q)?.bay === action.bay))
+            return "This obstruction is already being handled.";
+          const match =
+            pass?.lane === lane && pass.bay === action.bay
+              ? pass.id
+              : action.sample
+                ? "sample"
+                : null;
+          return save({
+            incident: {
+              bay: action.bay,
+              opened: s.now,
+              match,
+              stage: match ? "driver" : "operator",
+            },
+          });
+        }
+        if (!incident) return "No active obstruction.";
+        if (
+          action.type === "verify" &&
+          incident.match === pass?.id &&
+          pass?.bay === incident.bay
+        )
+          return "Move or end the active pass before confirming access.";
+        if (action.type === "verify")
+          return save({
+            incident: { ...incident, stage: "cleared", closed: s.now },
+          });
+        if (action.type === "escalate")
+          return save({ incident: { ...incident, stage: "operator" } });
+        if (action.type === "move") {
+          if (
+            incident.stage !== "driver" ||
+            (incident.match !== "sample" && incident.match !== pass?.id)
+          )
+            return "This alert needs operator review.";
+          const [nearest] = laneBays(s, l, incident.bay, g.road).available;
+          if (nearest === undefined || nearest !== action.bay)
+            return "Bay availability changed. Check the latest suggestion.";
+          const moved: Incident = {
+            ...incident,
+            stage: "moved",
+            target: nearest,
+          };
+          set({
+            gates: s.gates.map((q) =>
+              q === g ? { ...q, incident: moved } : q,
+            ),
+            passes: s.passes.map((p) =>
+              p.id === incident.match ? { ...p, bay: nearest } : p,
+            ),
+          });
+        }
+        return "";
+      },
       book: (id, hours = 1) => {
         const s = get(),
           l = s.lanes.find((l) => l.id === id);
@@ -304,6 +450,7 @@ export const useGrid = create<State>()(
           return "Session would exceed permitted hours.";
         const pass = {
           id: "GG-" + cryptoRandom(),
+          bay: supportsGates(l) ? laneBays(s, l).available[0] : undefined,
           lane: id,
           name: l.name,
           private: !!l.listing,
@@ -323,6 +470,7 @@ export const useGrid = create<State>()(
       },
       end: () =>
         set((s) => ({
+          gates: escalateUnmatched(s.gates),
           passes: s.passes.map((p) => (!p.ended ? { ...p, ended: s.now } : p)),
         })),
       extend: () => {
@@ -333,6 +481,7 @@ export const useGrid = create<State>()(
           !l ||
           !p ||
           info(s, l).status !== "Open" ||
+          (p.bay !== undefined && info(s, l).layout?.zones.has(p.bay)) ||
           hour(s) + (p.end - s.now) / 3600000 + 1 > l.close
         )
           return false;

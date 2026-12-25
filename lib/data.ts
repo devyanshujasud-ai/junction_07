@@ -156,7 +156,7 @@ export type ParkingSession = {
   fee: number;
   private: boolean;
 };
-export type ParkingPass = ParkingSession & { id: string };
+export type ParkingPass = ParkingSession & { id: string; bay?: number };
 export type SimulationScenario = {
   demand: number;
   lanes: number;

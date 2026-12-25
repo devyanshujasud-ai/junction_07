@@ -18,6 +18,7 @@ import {
   Store,
   Radio,
   ScanQrCode,
+  ShieldCheck,
   RotateCcw,
   Info,
   Play,
@@ -51,6 +52,7 @@ function Header() {
       t("Municipal operator", "नगर निगम ऑपरेटर", "महापालिका ऑपरेटर"),
       PanelsTopLeft,
     ],
+    ["/gates", t("GateShield", "गेट सुरक्षा", "प्रवेशद्वार सुरक्षा"), ShieldCheck],
     [
       "/impact",
       t("Impact simulator", "प्रभाव का अनुमान", "परिणामांचा अंदाज"),
@@ -62,7 +64,7 @@ function Header() {
       Info,
     ],
   ] as const;
-  const role = links.slice(4, 7).find((l) => l[0] === path);
+  const role = links.slice(4, 8).find((l) => l[0] === path);
   const toggle = (name: string) => set(menu === name ? "" : name);
   const RoleIcon = role?.[2] || UserRound;
   useEffect(() => {

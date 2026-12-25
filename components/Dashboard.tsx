@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
   Activity,
@@ -46,7 +47,20 @@ function Manage({ lane: l, close }: { lane: ParkingLane; close: () => void }) {
             Capacity
             <input
               type="number"
-              min={1}
+              min={Math.max(
+                1,
+                ...s.gates
+                  .filter((g) => g.lane === l.id)
+                  .map(
+                    (g) =>
+                      Math.max(
+                        g.slot,
+                        g.incident?.target ?? 0,
+                        g.incident?.bay ?? 0,
+                      ) + 1,
+                  ),
+                active(s)?.lane === l.id ? (active(s)?.bay ?? 0) + 1 : 1,
+              )}
               max={250}
               value={value.capacity || ""}
               required
@@ -179,6 +193,9 @@ export default function Dashboard() {
       title="Municipal Dashboard — Simulation"
       action={
         <div className="flex gap-2 flex-wrap">
+          <Link href="/gates?role=Operator" className="btn">
+            <ShieldCheck size={16} /> GateShield
+          </Link>
           <select
             className="input"
             aria-label="Area"

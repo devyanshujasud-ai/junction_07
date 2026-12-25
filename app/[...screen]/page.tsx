@@ -4,6 +4,7 @@ import { Finder } from "@/components/Finder";
 import Board from "@/components/Board";
 import Hardware from "@/components/Hardware";
 import Dashboard from "@/components/Dashboard";
+import GateShield from "@/components/GateShield";
 import About from "@/components/About";
 import Share from "@/components/Share";
 import Impact from "@/components/Impact";
@@ -30,6 +31,8 @@ export default async function Screen({
       return <Hardware />;
     case "dashboard":
       return <Dashboard />;
+    case "gates":
+      return <GateShield />;
     case "impact":
       return <Impact />;
     case "about":

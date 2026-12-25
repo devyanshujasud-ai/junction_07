@@ -24,7 +24,8 @@ import {
   clock,
   mins,
 } from "@/lib/data";
-import { active, useGrid, info, hour } from "@/lib/store";
+import { bayName, exclusions, openCase, supportsGates } from "@/lib/gates";
+import { active, useGrid, info, hour, laneBays } from "@/lib/store";
 import { Page, Vehicles, navigate, Confidence, price, useT } from "./ui";
 import { CityMap } from "./Home";
 
@@ -97,6 +98,10 @@ export function LanePage({ id }: { id: string }) {
     [pay, setPay] = useState(false);
   if (!l) return <Empty title="Lane not found" />;
   const i = info(s, l);
+  const suggestion =
+    i.layout && i.reason === "Eligible" && !active(s)
+      ? laneBays(s, l).available[0]
+      : undefined;
   function checkIn() {
     const error = s.book(id, duration);
     if (error) notice(error);
@@ -198,6 +203,22 @@ export function LanePage({ id }: { id: string }) {
                 {i.reason}
               </span>
             </div>
+            {supportsGates(l) && (
+              <div className="stack gap-1">
+                <Link className="btn" href={"/gates?lane=" + l.id}>
+                  <ShieldCheck size={17} />
+                  GateShield · Gate access
+                </Link>
+                {i.layout && (
+                  <small>
+                    {i.layout.zones.size} protected bays excluded
+                    {suggestion !== undefined
+                      ? " · Suggested bay " + bayName(suggestion)
+                      : ""}
+                  </small>
+                )}
+              </div>
+            )}
             <Vehicles compact />
             {l.listing && (
               <>
@@ -317,6 +338,19 @@ export function PassPage() {
         }
       />
     );
+  const alertGate = s.gates.find(
+    (g) => openCase(g)?.match === p.id && openCase(g)?.stage === "driver",
+  );
+  const protectedGate = s.gates.find(
+    (g) =>
+      g.verified &&
+      g.lane === p.lane &&
+      p.bay !== undefined &&
+      exclusions(g, s.lanes.find((l) => l.id === p.lane)?.capacity ?? 0).has(
+        p.bay,
+      ),
+  );
+  const gate = alertGate ?? protectedGate;
   const valid = p.id === active(s)?.id,
     expiry = p.ended || p.end;
   const status = valid
@@ -345,6 +379,23 @@ export function PassPage() {
         <small>
           {p.id} · {p.vehicle}
         </small>
+        {valid && p.bay !== undefined && (
+          <Link
+            className="btn mt-3"
+            href={
+              "/gates?role=Driver&lane=" +
+              p.lane +
+              (gate ? "&slot=" + gate.slot : "")
+            }
+          >
+            <ShieldCheck size={16} />
+            {alertGate
+              ? "Gate blocked · Review alert"
+              : protectedGate
+                ? "Bay protected · Check access"
+                : "GateShield · Bay " + bayName(p.bay)}
+          </Link>
+        )}
         <div className="row my-6">
           {[
             ["Check-in", clock(p.start)],
